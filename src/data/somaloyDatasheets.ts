@@ -37,7 +37,13 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       standard: "CEI/IEC 60404-6:2003",
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
-    coreLossAt1T15x15mmAt1kHz: 152,
+    coreLossAt1T15x15mmAt1kHz: 152,    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 0.9 },
+      { frequencyHz: 60, wattsPerKg: 1.1 },
+    ],    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.8 },
+      { frequencyHz: 60, wattsPerKg: 2.2 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 9.9 }, { frequencyHz: 200, wattsPerKg: 20 },
       { frequencyHz: 300, wattsPerKg: 31 }, { frequencyHz: 400, wattsPerKg: 43 },
@@ -83,7 +89,13 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       standard: "CEI/IEC 60404-6:2003",
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
-    coreLossAt1T15x15mmAt1kHz: 136,
+    coreLossAt1T15x15mmAt1kHz: 136,    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.0 },
+      { frequencyHz: 60, wattsPerKg: 1.2 },
+    ],    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.6 },
+      { frequencyHz: 60, wattsPerKg: 1.9 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 10 }, { frequencyHz: 200, wattsPerKg: 21 },
       { frequencyHz: 300, wattsPerKg: 32 }, { frequencyHz: 400, wattsPerKg: 43 },
@@ -175,8 +187,10 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       standard: "CEI/IEC 60404-6:2003",
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
-    coreLossAt1T15x15mmAt1kHz: 147,
-    coreLossAt1T: [
+    coreLossAt1T15x15mmAt1kHz: 147,    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.5 },
+      { frequencyHz: 60, wattsPerKg: 1.8 },
+    ],    coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 10 }, { frequencyHz: 200, wattsPerKg: 21 },
       { frequencyHz: 300, wattsPerKg: 33 }, { frequencyHz: 400, wattsPerKg: 45 },
       { frequencyHz: 500, wattsPerKg: 58 }, { frequencyHz: 600, wattsPerKg: 71 },
@@ -222,6 +236,14 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 288,
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.5 },
+      { frequencyHz: 60, wattsPerKg: 1.9 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.6 },
+      { frequencyHz: 60, wattsPerKg: 1.9 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 10 }, { frequencyHz: 200, wattsPerKg: 21 },
       { frequencyHz: 300, wattsPerKg: 33 }, { frequencyHz: 400, wattsPerKg: 46 },
@@ -266,6 +288,10 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 106,
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.0 },
+      { frequencyHz: 60, wattsPerKg: 1.2 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 6.6 }, { frequencyHz: 200, wattsPerKg: 14 },
       { frequencyHz: 300, wattsPerKg: 21 }, { frequencyHz: 400, wattsPerKg: 30 },
@@ -312,6 +338,10 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 217,
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 0.9 },
+      { frequencyHz: 60, wattsPerKg: 1.1 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 6.6 }, { frequencyHz: 200, wattsPerKg: 14 },
       { frequencyHz: 300, wattsPerKg: 22 }, { frequencyHz: 400, wattsPerKg: 31 },
@@ -356,6 +386,15 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 134,
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 11 },
+      { frequencyHz: 20000, wattsPerKg: 29 },
+      { frequencyHz: 30000, wattsPerKg: 134 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.8 },
+      { frequencyHz: 60, wattsPerKg: 2.1 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 12 }, { frequencyHz: 250, wattsPerKg: 30 },
       { frequencyHz: 500, wattsPerKg: 63 }, { frequencyHz: 750, wattsPerKg: 97 },
@@ -399,6 +438,15 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 305,
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 31 },
+      { frequencyHz: 20000, wattsPerKg: 83 },
+      { frequencyHz: 30000, wattsPerKg: 147 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.8 },
+      { frequencyHz: 60, wattsPerKg: 2.2 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 13 }, { frequencyHz: 200, wattsPerKg: 26 },
       { frequencyHz: 300, wattsPerKg: 40 }, { frequencyHz: 400, wattsPerKg: 54 },
@@ -444,6 +492,15 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 94,
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 9.2 },
+      { frequencyHz: 20000, wattsPerKg: 24 },
+      { frequencyHz: 30000, wattsPerKg: 113 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.2 },
+      { frequencyHz: 60, wattsPerKg: 1.4 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 8 }, { frequencyHz: 250, wattsPerKg: 21 },
       { frequencyHz: 500, wattsPerKg: 43 }, { frequencyHz: 750, wattsPerKg: 67 },
@@ -482,6 +539,9 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       standard: "CEI/IEC 60404-6",
       sampleGeometry: "Ring sample, OD 40 mm / ID 30 mm / H 5 mm",
     },
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.1 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 50, wattsPerKg: 3.2 }, { frequencyHz: 100, wattsPerKg: 6.5 },
       { frequencyHz: 200, wattsPerKg: 14 }, { frequencyHz: 400, wattsPerKg: 29 },
@@ -526,6 +586,15 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 155,
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 12 },
+      { frequencyHz: 20000, wattsPerKg: 27 },
+      { frequencyHz: 30000, wattsPerKg: 100 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 2.1 },
+      { frequencyHz: 60, wattsPerKg: 2.6 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 14 }, { frequencyHz: 250, wattsPerKg: 36 },
       { frequencyHz: 500, wattsPerKg: 74 }, { frequencyHz: 750, wattsPerKg: 113 },
@@ -569,6 +638,15 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
     },
     coreLossAt1T15x15mmAt1kHz: 109,
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 31 },
+      { frequencyHz: 20000, wattsPerKg: 84 },
+      { frequencyHz: 30000, wattsPerKg: 151 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.2 },
+      { frequencyHz: 60, wattsPerKg: 1.5 },
+    ],
     coreLossAt1T: [
       { frequencyHz: 100, wattsPerKg: 9.9 }, { frequencyHz: 250, wattsPerKg: 25 },
       { frequencyHz: 500, wattsPerKg: 52 }, { frequencyHz: 750, wattsPerKg: 79 },
@@ -595,6 +673,8 @@ const makeVariant = (baseId: string, overrides: VariantOverrides): SomaloyDatash
     magnetic: { ...base.magnetic, ...overrides.magnetic },
     coreLossMeasurement: { ...base.coreLossMeasurement, ...overrides.coreLossMeasurement },
     coreLossAt1T: overrides.coreLossAt1T ?? base.coreLossAt1T,
+    coreLossAt01T: overrides.coreLossAt01T ?? base.coreLossAt01T,
+    coreLossAt05T: overrides.coreLossAt05T ?? base.coreLossAt05T,
   };
 };
 
@@ -669,6 +749,15 @@ Object.assign(somaloyDatasheets, {
     physical: { thermalConductivityWPerMK: 27, resistivityMicroOhmM: 5900 },
     powder: { greenDensityGPerCm3: 7.27, greenStrengthMPa: 14, springbackPercent: 0.15, heatTreatedDimensionChangePercent: -0.03, totalDimensionChangePercent: 0.12 },
     magnetic: { bAt4000AmT: 0.97, bAt10000AmT: 1.30, coercivityAm: 296, maximumRelativePermeability: 270 },
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 31 },
+      { frequencyHz: 20000, wattsPerKg: 83 },
+      { frequencyHz: 30000, wattsPerKg: 147 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.8 },
+      { frequencyHz: 60, wattsPerKg: 2.2 },
+    ],
     coreLossAt1T: [13, 32, 67, 104, 143, 327].map((wattsPerKg, index) => ({ frequencyHz: [100, 250, 500, 750, 1000, 2000][index], wattsPerKg })),
   }),
   "somaloy-500-1p-722": makeVariant("somaloy-500-1p", {
@@ -678,6 +767,15 @@ Object.assign(somaloyDatasheets, {
     physical: { thermalConductivityWPerMK: 28, resistivityMicroOhmM: 50 },
     powder: { greenDensityGPerCm3: 7.23, greenStrengthMPa: 13, springbackPercent: 0.12, heatTreatedDimensionChangePercent: -0.04, totalDimensionChangePercent: 0.08 },
     magnetic: { bAt4000AmT: 1.19, bAt10000AmT: 1.43, coercivityAm: 280, maximumRelativePermeability: 550 },
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 31 },
+      { frequencyHz: 20000, wattsPerKg: 83 },
+      { frequencyHz: 30000, wattsPerKg: 147 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.8 },
+      { frequencyHz: 60, wattsPerKg: 2.2 },
+    ],
     coreLossAt1T: [13, 27, 42, 58, 75, 93, 112, 131, 152, 174].map((wattsPerKg, index) => ({ frequencyHz: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000][index], wattsPerKg })),
   }),
   "somaloy-130i-5p-730": makeVariant("somaloy-130i-5p", {
@@ -687,6 +785,15 @@ Object.assign(somaloyDatasheets, {
     physical: { thermalConductivityWPerMK: 26, resistivityMicroOhmM: 17000 },
     powder: { greenDensityGPerCm3: 7.33, greenStrengthMPa: 7, springbackPercent: 0.18, heatTreatedDimensionChangePercent: -0.09, totalDimensionChangePercent: 0.09 },
     magnetic: { bAt4000AmT: 1.09, bAt10000AmT: 1.41, coercivityAm: 158, maximumRelativePermeability: 340 },
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 31 },
+      { frequencyHz: 20000, wattsPerKg: 84 },
+      { frequencyHz: 30000, wattsPerKg: 151 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.2 },
+      { frequencyHz: 60, wattsPerKg: 1.5 },
+    ],
     coreLossAt1T: [8.3, 22, 46, 72, 101, 242].map((wattsPerKg, index) => ({ frequencyHz: [100, 250, 500, 750, 1000, 2000][index], wattsPerKg })),
   }),
   "somaloy-110i-1p-710": makeVariant("somaloy-110i-1p", {
@@ -696,6 +803,15 @@ Object.assign(somaloyDatasheets, {
     physical: { thermalConductivityWPerMK: 23, resistivityMicroOhmM: 3100 },
     powder: { greenDensityGPerCm3: 7.12, greenStrengthMPa: 13, springbackPercent: 0.11, heatTreatedDimensionChangePercent: -0.02, totalDimensionChangePercent: 0.09 },
     magnetic: { bAt4000AmT: 0.85, bAt10000AmT: 1.23, coercivityAm: 350, maximumRelativePermeability: 210 },
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 28 },
+      { frequencyHz: 20000, wattsPerKg: 65 },
+      { frequencyHz: 30000, wattsPerKg: 105 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 2.2 },
+      { frequencyHz: 60, wattsPerKg: 2.7 },
+    ],
     coreLossAt1T: [15, 38, 77, 118, 161, 344].map((wattsPerKg, index) => ({ frequencyHz: [100, 250, 500, 750, 1000, 2000][index], wattsPerKg })),
   }),
   "somaloy-110i-5p-714": makeVariant("somaloy-110i-5p", {
@@ -705,6 +821,15 @@ Object.assign(somaloyDatasheets, {
     physical: { thermalConductivityWPerMK: 20, resistivityMicroOhmM: 6000 },
     powder: { greenDensityGPerCm3: 7.17, greenStrengthMPa: 10, springbackPercent: 0.18, heatTreatedDimensionChangePercent: -0.14, totalDimensionChangePercent: 0.04 },
     magnetic: { bAt4000AmT: 0.85, bAt10000AmT: 1.25, coercivityAm: 210, maximumRelativePermeability: 210 },
+    coreLossAt01T: [
+      { frequencyHz: 10000, wattsPerKg: 21 },
+      { frequencyHz: 20000, wattsPerKg: 54 },
+      { frequencyHz: 30000, wattsPerKg: 93 },
+    ],
+    coreLossAt05T: [
+      { frequencyHz: 50, wattsPerKg: 1.5 },
+      { frequencyHz: 60, wattsPerKg: 1.8 },
+    ],
     coreLossAt1T: [10, 26, 53, 81, 111, 245].map((wattsPerKg, index) => ({ frequencyHz: [100, 250, 500, 750, 1000, 2000][index], wattsPerKg })),
   }),
   "somaloy-700-7p-73": makeVariant("somaloy-700-7p-75", {

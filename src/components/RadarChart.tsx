@@ -11,9 +11,10 @@ interface RadarChartProps {
   datasets: Dataset[];
   labels: string[];
   size?: number;
+  showSingleDatasetLegend?: boolean;
 }
 
-const RadarChart = ({ datasets, labels, size = 240 }: RadarChartProps) => {
+const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = false }: RadarChartProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoveredDataset, setHoveredDataset] = useState<string | null>(null);
 
@@ -168,7 +169,7 @@ const RadarChart = ({ datasets, labels, size = 240 }: RadarChartProps) => {
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setHoveredDataset(null)}
       />
-      {datasets.length > 1 && (
+      {(datasets.length > 1 || (showSingleDatasetLegend && datasets.length === 1)) && (
         <div className="mt-2 flex items-center gap-4">
           {datasets.map((d) => (
             <div key={d.label} className="flex items-center gap-1.5">

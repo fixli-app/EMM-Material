@@ -1,4 +1,4 @@
-import { getScoreProperty, type Material, type ScorePropertyKey, propertyLabels } from "@/data/materials";
+import { getPropertyDisplayValue, type Material, type ScorePropertyKey, propertyLabels } from "@/data/materials";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Leaf, Plus, Check, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
@@ -31,10 +31,15 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
     setSpecificationsExpanded(false);
   }, [material.id]);
 
-  const displayProperties = (relevantProperties || (Object.keys(propertyLabels) as ScorePropertyKey[]))
-    .map((key) => ({ key, value: getScoreProperty(material, key) }))
-    .filter((entry): entry is { key: ScorePropertyKey; value: number } => entry.value !== undefined && entry.value > 0)
-    .sort((a, b) => b.value - a.value)
+  const displayProperties = (relevantProperties
+      ? relevantProperties
+      : (Object.keys(propertyLabels) as ScorePropertyKey[]).sort((a, b) => {
+          const first = getPropertyDisplayValue(material, a);
+          const second = getPropertyDisplayValue(material, b);
+          return (second?.barPercent ?? 0) - (first?.barPercent ?? 0);
+        }))
+    .map((key) => ({ key, display: getPropertyDisplayValue(material, key) }))
+    .filter((entry): entry is { key: ScorePropertyKey; display: NonNullable<ReturnType<typeof getPropertyDisplayValue>> } => entry.display !== undefined)
     .slice(0, 5);
 
   const brandDisplay = material.brand === "Somaloy"
@@ -44,9 +49,18 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
   const compactSpecificationKeys = [
     "Density",
     "B@10kA/m",
+    "Bmax@1200 A/m",
+    "Br",
+    "Hc",
     "μmax",
     "Core loss 1T/100Hz",
+    "Core loss 1T/400Hz",
     "Core loss 1T/1kHz",
+    "Core loss 0.1T/10kHz",
+    "Core loss 0.1T/20kHz",
+    "Core loss 0.1T/30kHz",
+    "Core loss 0.5T/50Hz",
+    "Core loss 0.5T/60Hz",
     "Resistivity",
     "TRS",
   ];
@@ -61,7 +75,7 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
   const visibleSpecifications = specificationsExpanded ? specificationEntries : compactSpecifications;
 
   return (
-    <div className={`group relative flex flex-col rounded-xl border transition-all hover:shadow-md ${
+    <div className={`group relative flex min-h-[322px] flex-col rounded-xl border transition-all hover:shadow-md ${
       isRecommended ? "border-accent/30 bg-accent/5" : "border-border bg-card"
     }`}>
       {/* Recommended tag, above header */}
@@ -98,22 +112,29 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
             </Badge>
             <span className="text-[10px] text-muted-foreground">{material.category}</span>
           </div>
-          {densityVariants && densityVariants.length > 1 && (
+          {densityVariants && densityVariants.length > 0 && (
             <div className="mt-3 flex items-center gap-2">
               <span className="text-[10px] font-medium text-muted-foreground">Density</span>
-              <Select value={material.id} onValueChange={onDensityChange}>
-                <SelectTrigger className="h-7 w-40 text-[11px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {densityVariants.map((variant) => (
-                    <SelectItem key={variant.id} value={variant.id} className="text-xs">
-                      {formatDensity(variant.datasheet!.densityGPerCm3)} g/cm³
-                      {variant.datasheet!.variantLabel ? ` (${variant.datasheet!.variantLabel})` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {densityVariants.length > 1 ? (
+                <Select value={material.id} onValueChange={onDensityChange}>
+                  <SelectTrigger className="h-7 w-40 text-[11px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {densityVariants.map((variant) => (
+                      <SelectItem key={variant.id} value={variant.id} className="text-xs">
+                        {formatDensity(variant.datasheet!.densityGPerCm3)} g/cm³
+                        {variant.datasheet!.variantLabel ? ` (${variant.datasheet!.variantLabel})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <span className="text-[11px] font-medium text-foreground">
+                  {formatDensity(material.datasheet!.densityGPerCm3)} g/cm³
+                  {material.datasheet!.variantLabel ? ` (${material.datasheet!.variantLabel})` : ""}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -135,23 +156,25 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
 
         {/* Relevant property bars */}
         <div className="mb-4 space-y-2">
-          {displayProperties.map(({ key, value }) => {
+          {displayProperties.map(({ key, display }) => {
             return (
               <div key={key} className="flex items-center gap-2">
                 <span className="w-24 truncate text-[11px] text-muted-foreground">
-                  {propertyLabels[key].label}
+                  {key === "saturationInduction" && material.specifications?.["Bmax@1200 A/m"]
+                    ? "Bmax@1200 A/m"
+                    : propertyLabels[key].label}
                 </span>
                 <div className="flex-1">
                   <div className="h-1.5 rounded-full bg-secondary">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        value >= 80 ? "bg-accent" : "bg-primary"
+                        display.barPercent >= 80 ? "bg-accent" : "bg-primary"
                       }`}
-                      style={{ width: `${value}%` }}
+                      style={{ width: `${display.barPercent}%` }}
                     />
                   </div>
                 </div>
-                <span className="w-7 text-right text-[10px] font-semibold text-foreground">{value}</span>
+                <span className="w-16 text-right text-[10px] font-semibold text-foreground">{display.label}</span>
               </div>
             );
           })}

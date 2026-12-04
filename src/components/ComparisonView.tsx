@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import PdfModal from "./PdfModal";
-import { getScoreProperty, scorePropertyKeys, type Material, propertyLabels } from "@/data/materials";
+import { getScoreProperty, getPropertyDisplayValue, scorePropertyKeys, type Material, propertyLabels } from "@/data/materials";
 import RadarChart from "./RadarChart";
 import ExpertInsights from "./ExpertInsights";
 import ContactCallout from "./ContactCallout";
@@ -138,7 +138,7 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
             labels={relevantKeys.map((k) => propertyLabels[k].label)}
             datasets={materials.map((m, i) => ({
               label: m.name,
-              data: relevantKeys.map((k) => getScoreProperty(m, k) ?? 0),
+              data: relevantKeys.map((k) => getPropertyDisplayValue(m, k)?.barPercent ?? 0),
               color: colors[i % colors.length],
             }))}
           />
@@ -224,26 +224,29 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
                 )}
                 {/* Relevant properties only */}
                 {relevantKeys.map((key) => {
-                  const values = materials.map((m) => getScoreProperty(m, key) ?? 0);
-                  const max = Math.max(...values);
+                  const displays = materials.map((m) => getPropertyDisplayValue(m, key));
+                  const max = Math.max(...displays.map((display) => display?.barPercent ?? 0));
                   return (
                     <tr key={key} className="border-b border-border">
                       <td className="px-4 py-2.5">
                         <div className="text-xs font-medium text-muted-foreground">{propertyLabels[key].label}</div>
                       </td>
                       {materials.map((m) => {
-                        const val = getScoreProperty(m, key) ?? 0;
-                        const isTop = val === max && materials.length > 1 && val > 0;
+                        const display = getPropertyDisplayValue(m, key);
+                        const isTop = display !== undefined
+                          && display.barPercent === max
+                          && materials.length > 1
+                          && display.barPercent > 0;
                         return (
                           <td key={m.id} className="px-4 py-2.5 text-center">
                             <div className="flex flex-col items-center gap-1">
                               <span className={`text-xs font-semibold ${isTop ? "text-primary" : "text-foreground"}`}>
-                                {val}
+                                {display?.label ?? "Not specified"}
                               </span>
                               <div className="h-1 w-16 rounded-full bg-secondary">
                                 <div
                                   className={`h-full rounded-full ${isTop ? "bg-accent" : "bg-primary"}`}
-                                  style={{ width: `${val}%` }}
+                                  style={{ width: `${display?.barPercent ?? 0}%` }}
                                 />
                               </div>
                             </div>

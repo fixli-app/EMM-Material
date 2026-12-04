@@ -61,6 +61,8 @@ export interface SomaloyDatasheetRecord {
   };
   coreLossAt1T: { frequencyHz: number; wattsPerKg: number }[];
   coreLossAt1T15x15mmAt1kHz?: number;
+  coreLossAt01T?: { frequencyHz: number; wattsPerKg: number }[];
+  coreLossAt05T?: { frequencyHz: number; wattsPerKg: number }[];
 }
 
 export interface MaterialProperties {
@@ -103,7 +105,13 @@ export interface Material {
 export type ScorePropertyKey =
   | "permeability"
   | "coreLossLow"
+  | "coreLoss400"
+  | "coreLossLow50"
+  | "coreLossLow60"
   | "coreLossHigh"
+  | "coreLossHigh10k"
+  | "coreLossHigh20k"
+  | "coreLossHigh30k"
   | "saturationInduction"
   | "resistivity"
   | "transverseRuptureStrength";
@@ -111,7 +119,13 @@ export type ScorePropertyKey =
 export const scorePropertyKeys: ScorePropertyKey[] = [
   "permeability",
   "coreLossLow",
+  "coreLoss400",
+  "coreLossLow50",
+  "coreLossLow60",
   "coreLossHigh",
+  "coreLossHigh10k",
+  "coreLossHigh20k",
+  "coreLossHigh30k",
   "saturationInduction",
   "resistivity",
   "transverseRuptureStrength",
@@ -1109,8 +1123,16 @@ const materialRecords: Material[] = [
     process: ["Pressing & Sintering"],
     specifications: {
       "Base powder": "ASC 100.29",
-      "Phosphorus": "0.45% or 0.8% P",
-      "Standard": "MPIF FY-4500-20V/17X/17Y",
+      "Phosphorus": "0.45% P typical",
+      "Density": "7.3 g/cm³",
+      "Bmax@1200 A/m": "1.36 T",
+      "Br": "1.24 T",
+      "Hc": "105 A/m",
+      "μmax": "4700",
+      "Sintering": "1150 °C, 40 min in H₂",
+      "Compaction pressure": "785 MPa",
+      "0.8% P option at 785 MPa": "Density 7.3 g/cm³; Bmax 1.38 T; Br 1.27 T; Hc 95 A/m; μmax 5600",
+      "Standard": "MPIF FY-4500-17Y",
       "Process": "Pressing & Sintering",
     },
   },
@@ -1144,9 +1166,16 @@ const materialRecords: Material[] = [
     alloyComposition: "ABC 100.29, 0.45% Ferro-phosphor",
     process: ["Pressing & Sintering"],
     specifications: {
-      "Base powder": "ABC 100.29",
+      "Base powder": "ABC 100.30",
       "Phosphorus": "0.45% P",
-      "Standard": "MPIF FY-8000-17V/15X/15Y",
+      "Density": "7.3 g/cm³",
+      "Bmax@1200 A/m": "1.36 T",
+      "Br": "1.24 T",
+      "Hc": "90 A/m",
+      "μmax": "5300",
+      "Sintering": "1150 °C, 40 min in H₂",
+      "Compaction pressure": "785 MPa",
+      "Standard": "MPIF FY-8000-15Y",
       "Process": "Pressing & Sintering",
     },
   },
@@ -1182,7 +1211,14 @@ const materialRecords: Material[] = [
     specifications: {
       "Base powder": "ASC 100.29",
       "Purity": "High-purity iron",
-      "Standard": "MPIF FF-0000-20U/X",
+      "Density": "7.3 g/cm³",
+      "Bmax@1200 A/m": "1.32 T",
+      "Br": "1.20 T",
+      "Hc": "120 A/m",
+      "μmax": "3800",
+      "Sintering": "1150 °C, 40 min in H₂",
+      "Compaction pressure": "785 MPa",
+      "Standard": "MPIF FF-0000-20X",
       "Process": "Pressing & Sintering",
     },
   },
@@ -1194,8 +1230,161 @@ const scoreHigherIsBetter = (value: number, min: number, max: number) =>
 const scoreLowerIsBetter = (value: number, min: number, max: number) =>
   clampScore(((max - value) / (max - min)) * 100);
 
-export const getScoreProperty = (material: Material, key: ScorePropertyKey): number | undefined =>
-  material.scoreProperties ? material.scoreProperties[key] : material.properties?.[key];
+export const getScoreProperty = (material: Material, key: ScorePropertyKey): number | undefined => {
+  if (key === "resistivity") {
+    if (material.category.includes("7P") && material.scoreProperties) {
+      return material.scoreProperties.resistivity ?? 100;
+    }
+    if (material.datasheet) {
+      return material.datasheet.physical.resistivityMicroOhmM === undefined
+        ? undefined
+        : material.scoreProperties?.[key];
+    }
+    if (material.brand === "Iron") return undefined;
+  }
+
+  if (["coreLossHigh10k", "coreLossHigh20k", "coreLossHigh30k", "coreLossLow50", "coreLossLow60"].includes(key)) {
+    if (!material.datasheet) return undefined;
+  }
+
+  return material.scoreProperties ? material.scoreProperties[key] : material.properties?.[key];
+};
+
+export interface PropertyDisplayValue {
+  value: number;
+  label: string;
+  barPercent: number;
+}
+
+const clampDisplayPercent = (value: number) => clampScore(value);
+
+export const getPropertyDisplayValue = (material: Material, key: ScorePropertyKey): PropertyDisplayValue | undefined => {
+  const datasheet = material.datasheet;
+
+  if (material.brand === "Iron") {
+    if (key === "permeability") {
+      const value = material.specifications?.["μmax"];
+      if (!value) return undefined;
+      const numeric = Number.parseFloat(value);
+      if (!Number.isFinite(numeric)) return undefined;
+      return { value: numeric, label: value, barPercent: clampDisplayPercent((numeric / 950) * 100) };
+    }
+
+    if (key === "saturationInduction") {
+      const value = material.specifications?.["Bmax@1200 A/m"];
+      if (!value) return undefined;
+      const numeric = Number.parseFloat(value);
+      if (!Number.isFinite(numeric)) return undefined;
+      return { value: numeric, label: value, barPercent: clampDisplayPercent((numeric / 1.63) * 100) };
+    }
+
+    return undefined;
+  }
+
+  if (datasheet) {
+    if (key === "permeability") {
+      const value = datasheet.magnetic.maximumRelativePermeability;
+      return { value, label: String(value), barPercent: clampDisplayPercent((value / 950) * 100) };
+    }
+    if (key === "coreLossLow") {
+      const value = lossAt(datasheet, 100);
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((14 - value) / 7.5) * 100) };
+    }
+    if (key === "coreLoss400") {
+      const value = lossAt(datasheet, 400);
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((50 - value) / 44) * 100) };
+    }
+    if (key === "coreLossHigh10k") {
+      const value = datasheet.coreLossAt01T?.find((row) => row.frequencyHz === 10000)?.wattsPerKg;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((344 - value) / 317) * 100) };
+    }
+    if (key === "coreLossHigh20k") {
+      const value = datasheet.coreLossAt01T?.find((row) => row.frequencyHz === 20000)?.wattsPerKg;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((344 - value) / 317) * 100) };
+    }
+    if (key === "coreLossHigh30k") {
+      const value = datasheet.coreLossAt01T?.find((row) => row.frequencyHz === 30000)?.wattsPerKg;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((344 - value) / 317) * 100) };
+    }
+    if (key === "coreLossLow50") {
+      const value = datasheet.coreLossAt05T?.find((row) => row.frequencyHz === 50)?.wattsPerKg;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((11 - value) / 10) * 100) };
+    }
+    if (key === "coreLossLow60") {
+      const value = datasheet.coreLossAt05T?.find((row) => row.frequencyHz === 60)?.wattsPerKg;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((11 - value) / 10) * 100) };
+    }
+    if (key === "coreLossHigh") {
+      const value = lossAt(datasheet, 1000);
+      if (value === undefined) return undefined;
+      return { value, label: `${value} W/kg`, barPercent: clampDisplayPercent(((156 - value) / 72) * 100) };
+    }
+    if (key === "saturationInduction") {
+      const value = datasheet.magnetic.bAt10000AmT;
+      return { value, label: `${value} T`, barPercent: clampDisplayPercent((value / 1.63) * 100) };
+    }
+    if (key === "resistivity") {
+      if (material.category.includes("7P")) {
+        return {
+          value: 10000,
+          label: "10000+ μΩm",
+          barPercent: 100,
+        };
+      }
+      const value = datasheet.physical.resistivityMicroOhmM;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} μΩm`, barPercent: clampDisplayPercent((value / 20000) * 100) };
+    }
+    if (key === "transverseRuptureStrength") {
+      const value = datasheet.mechanical.transverseRuptureStrengthAmbientMPa
+        ?? datasheet.mechanical.transverseRuptureStrengthAt150CMPa;
+      if (value === undefined) return undefined;
+      return { value, label: `${value} MPa`, barPercent: clampDisplayPercent((value / 140) * 100) };
+    }
+  }
+
+  const specificationKeyByProperty: Partial<Record<ScorePropertyKey, string>> = {
+    permeability: "μmax",
+    coreLossLow: "Core loss 1T/100Hz",
+    coreLossHigh: "Core loss 1T/1kHz",
+    saturationInduction: "B@10kA/m",
+    resistivity: "Resistivity",
+    transverseRuptureStrength: "TRS",
+  };
+  const specificationKey = specificationKeyByProperty[key];
+  let specification = specificationKey ? material.specifications?.[specificationKey] : undefined;
+  if (key === "saturationInduction" && !specification) {
+    specification = material.specifications?.["Bmax@1200 A/m"];
+  }
+  const numeric = specification ? Number.parseFloat(specification.replace(/[^0-9.-]/g, "")) : undefined;
+
+  if (numeric !== undefined && !Number.isNaN(numeric)) {
+    const ranges: Partial<Record<ScorePropertyKey, number>> = {
+      permeability: 950,
+      coreLossLow: 14,
+      coreLossHigh: 156,
+      saturationInduction: 1.63,
+      resistivity: 20000,
+      transverseRuptureStrength: 140,
+    };
+    const range = ranges[key];
+    const barPercent = key === "coreLossLow" || key === "coreLossHigh"
+      ? clampDisplayPercent(((range! - numeric) / range!) * 100)
+      : clampDisplayPercent(range ? (numeric / range) * 100 : 0);
+    return { value: numeric, label: specification!, barPercent };
+  }
+
+  const score = getScoreProperty(material, key);
+  if (score === undefined) return undefined;
+  return { value: score, label: String(score), barPercent: clampDisplayPercent(score) };
+};
 
 const lossAt = (record: SomaloyDatasheetRecord, frequencyHz: number) =>
   record.coreLossAt1T.find((row) => row.frequencyHz === frequencyHz)?.wattsPerKg;
@@ -1254,21 +1443,41 @@ const specificationsFromDatasheet = (record: SomaloyDatasheetRecord): Record<str
     const frequency = frequencyHz >= 1000 ? `${frequencyHz / 1000}kHz` : `${frequencyHz}Hz`;
     specifications[`Core loss 1T/${frequency}`] = `${wattsPerKg} W/kg`;
   });
+  record.coreLossAt01T?.forEach(({ frequencyHz, wattsPerKg }) => {
+    specifications[`Core loss 0.1T/${frequencyHz / 1000}kHz`] = `${wattsPerKg} W/kg`;
+  });
+  record.coreLossAt05T?.forEach(({ frequencyHz, wattsPerKg }) => {
+    specifications[`Core loss 0.5T/${frequencyHz}Hz`] = `${wattsPerKg} W/kg`;
+  });
   return specifications;
 };
 
 const scorePropertiesFromDatasheet = (record: SomaloyDatasheetRecord): Partial<Record<ScorePropertyKey, number>> => {
   const loss100Hz = lossAt(record, 100);
+  const loss400Hz = lossAt(record, 400);
   const loss1kHz = lossAt(record, 1000);
+  const lossHigh10k = record.coreLossAt01T?.find((row) => row.frequencyHz === 10000)?.wattsPerKg;
+  const lossHigh20k = record.coreLossAt01T?.find((row) => row.frequencyHz === 20000)?.wattsPerKg;
+  const lossHigh30k = record.coreLossAt01T?.find((row) => row.frequencyHz === 30000)?.wattsPerKg;
+  const lossLow50 = record.coreLossAt05T?.find((row) => row.frequencyHz === 50)?.wattsPerKg;
+  const lossLow60 = record.coreLossAt05T?.find((row) => row.frequencyHz === 60)?.wattsPerKg;
 
   const scores: Partial<Record<ScorePropertyKey, number>> = {
     permeability: scoreHigherIsBetter(record.magnetic.maximumRelativePermeability, 210, 950),
     coreLossLow: loss100Hz === undefined ? undefined : scoreLowerIsBetter(loss100Hz, 6.5, 14),
+    coreLoss400: loss400Hz === undefined ? undefined : scoreLowerIsBetter(loss400Hz, 29, 54),
     coreLossHigh: loss1kHz === undefined ? undefined : scoreLowerIsBetter(loss1kHz, 84, 156),
+    coreLossHigh10k: lossHigh10k === undefined ? undefined : scoreLowerIsBetter(lossHigh10k, 18, 344),
+    coreLossHigh20k: lossHigh20k === undefined ? undefined : scoreLowerIsBetter(lossHigh20k, 36, 500),
+    coreLossHigh30k: lossHigh30k === undefined ? undefined : scoreLowerIsBetter(lossHigh30k, 79, 583),
+    coreLossLow50: lossLow50 === undefined ? undefined : scoreLowerIsBetter(lossLow50, 0.9, 2.2),
+    coreLossLow60: lossLow60 === undefined ? undefined : scoreLowerIsBetter(lossLow60, 1.1, 2.7),
     saturationInduction: scoreHigherIsBetter(record.magnetic.bAt10000AmT, 1.33, 1.63),
-    resistivity: record.physical.resistivityMicroOhmM === undefined
-      ? undefined
-      : scoreHigherIsBetter(record.physical.resistivityMicroOhmM, 70, 20000),
+    resistivity: record.materialNameForDrawing.includes("7P")
+      ? 100
+      : record.physical.resistivityMicroOhmM === undefined
+        ? undefined
+        : scoreHigherIsBetter(record.physical.resistivityMicroOhmM, 70, 20000),
     transverseRuptureStrength: scoreHigherIsBetter(
       record.mechanical.transverseRuptureStrengthAmbientMPa ?? record.mechanical.transverseRuptureStrengthAt150CMPa,
       33,
@@ -1294,12 +1503,14 @@ export const materials: Material[] = [...materialRecords, ...densityVariantRecor
     const specifications = specificationsFromDatasheet(datasheet);
     const portfolioCoreLossAt1T100Hz = somaloyPortfolioCoreLossAt1T100Hz[material.id];
     const loss100Hz = lossAt(datasheet, 100);
+    const loss400Hz = lossAt(datasheet, 400);
     const loss1kHz = lossAt(datasheet, 1000);
     const trs = datasheet.mechanical.transverseRuptureStrengthAmbientMPa
       ?? datasheet.mechanical.transverseRuptureStrengthAt150CMPa;
     const summaryFacts = [
       { score: scoreProperties.permeability, text: `μmax ${datasheet.magnetic.maximumRelativePermeability}` },
       { score: scoreProperties.coreLossLow, text: loss100Hz === undefined ? "" : `core loss @1T/100Hz ${loss100Hz} W/kg` },
+      { score: scoreProperties.coreLoss400, text: loss400Hz === undefined ? "" : `core loss @1T/400Hz ${loss400Hz} W/kg` },
       { score: scoreProperties.coreLossHigh, text: loss1kHz === undefined ? "" : `core loss @1T/1kHz ${loss1kHz} W/kg` },
       { score: scoreProperties.saturationInduction, text: `B @10kA/m ${datasheet.magnetic.bAt10000AmT} T` },
       {
@@ -1349,6 +1560,30 @@ export interface SomaloyMaterialFamily {
   variants: Material[];
 }
 
+export const selectGeometryVariant = (
+  variants: Material[],
+  geometryType: "simple" | "complex",
+): Material => {
+  if (variants.length <= 1) return variants[0];
+
+  const is7P = variants.some((variant) => variant.category.includes("7P"));
+  if (is7P && geometryType === "complex") {
+    const tallParts = variants.find(
+      (variant) => variant.datasheet?.variantLabel === "Tall parts"
+        && variant.datasheet.densityGPerCm3 === 7.40,
+    );
+    if (tallParts) return tallParts;
+  }
+
+  return [...variants].sort((a, b) => {
+    const densityA = a.datasheet?.densityGPerCm3 ?? 0;
+    const densityB = b.datasheet?.densityGPerCm3 ?? 0;
+    return geometryType === "simple"
+      ? densityB - densityA
+      : densityA - densityB;
+  })[0];
+};
+
 export const getSomaloyFamilyName = (material: Material): string =>
   material.datasheet?.materialNameForDrawing.replace(/\s+\([^)]*\)$/, "").replace(/ Tall parts$/, "") ?? material.name;
 
@@ -1369,13 +1604,28 @@ export const somaloyMaterialFamilies: SomaloyMaterialFamily[] = (() => {
   }));
 })();
 
+export const recommendationGroupIncludesMaterial = (group: string[], material: Material): boolean => {
+  if (group.includes(material.id)) return true;
+
+  const family = somaloyMaterialFamilies.find((candidate) =>
+    candidate.variants.some((variant) => variant.id === material.id),
+  );
+  return Boolean(family?.variants.some((variant) => group.includes(variant.id)));
+};
+
 export const propertyLabels: Record<ScorePropertyKey, { label: string; description: string }> = {
-  permeability: { label: "Permeability relative score", description: "0 to 100 score normalized from datasheet μmax values" },
-  coreLossLow: { label: "Core loss @1T/100Hz relative score", description: "0 to 100 score; lower measured W/kg gives a higher score" },
-  coreLossHigh: { label: "Core loss @1T/1kHz relative score", description: "0 to 100 score; lower measured W/kg gives a higher score" },
-  saturationInduction: { label: "B @10kA/m relative score", description: "0 to 100 score normalized from datasheet induction values" },
-  resistivity: { label: "Resistivity relative score", description: "0 to 100 score normalized from measured μΩm values" },
-  transverseRuptureStrength: { label: "TRS relative score", description: "0 to 100 score normalized from datasheet TRS values" },
+  permeability: { label: "μmax", description: "Maximum relative permeability from datasheet" },
+  coreLossLow: { label: "Core loss @1T/100Hz", description: "Measured core loss in W/kg; lower is better" },
+  coreLoss400: { label: "Core loss @1T/400Hz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossLow50: { label: "Low-frequency loss @0.5T/50Hz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossLow60: { label: "Low-frequency loss @0.5T/60Hz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossHigh: { label: "Core loss @1T/1kHz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossHigh10k: { label: "High-frequency loss @0.1T/10kHz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossHigh20k: { label: "High-frequency loss @0.1T/20kHz", description: "Measured core loss in W/kg; lower is better" },
+  coreLossHigh30k: { label: "High-frequency loss @0.1T/30kHz", description: "Measured core loss in W/kg; lower is better" },
+  saturationInduction: { label: "B @10kA/m", description: "Magnetic induction at 10 kA/m" },
+  resistivity: { label: "Resistivity", description: "Electrical resistivity in μΩm; higher is better" },
+  transverseRuptureStrength: { label: "TRS", description: "Ambient transverse rupture strength in MPa" },
 };
 
 // ============= Motor Designer application paths =============
@@ -1388,6 +1638,7 @@ export interface MotorDesignerApplication {
   recommendedMaterialIds: string[]; // material ids behind the labels (flattened, curated order)
   recommendedGroups: string[][]; // ids per recommendation rank: [rank1 ids, rank2 ids, rank3 ids]
   priorityProperties: ScorePropertyKey[]; // prefilled in Fine-tune Requirements
+  priorityWeights?: Partial<Record<ScorePropertyKey, number>>;
 }
 
 const SOMALOY_7P_FAMILY = ["somaloy-700-7p-75"];
@@ -1403,7 +1654,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 130i 5P 7.44 g/cm³", "Somaloy 700HR 3P 7.52 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-130i-5p", "somaloy-700hr-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-130i-5p"], ["somaloy-700hr-3p"]],
-    priorityProperties: ["saturationInduction", "coreLossHigh", "permeability", "transverseRuptureStrength"],
+    priorityProperties: ["coreLoss400", "saturationInduction", "permeability", "transverseRuptureStrength"],
+    priorityWeights: { coreLoss400: 100, saturationInduction: 80, permeability: 70, transverseRuptureStrength: 55 },
   },
   {
     id: "light-mobility",
@@ -1413,7 +1665,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 130i 5P 7.44 g/cm³", "Somaloy 1000 3P 7.56 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-130i-5p", "somaloy-1000-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-130i-5p"], ["somaloy-1000-3p"]],
-    priorityProperties: ["saturationInduction", "coreLossHigh", "permeability"],
+    priorityProperties: ["coreLoss400", "permeability", "saturationInduction"],
+    priorityWeights: { coreLoss400: 100, permeability: 80, saturationInduction: 80 },
   },
   {
     id: "electric-pumps",
@@ -1423,7 +1676,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 700 1P 7.45 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700-1p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700-1p"]],
-    priorityProperties: ["coreLossHigh", "permeability", "saturationInduction"],
+    priorityProperties: ["coreLoss400", "permeability", "saturationInduction"],
+    priorityWeights: { coreLoss400: 100, permeability: 85, saturationInduction: 70 },
   },
   {
     id: "compressors-fans-blowers",
@@ -1433,7 +1687,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 700 1P 7.45 g/cm³", "Somaloy 700HR 3P 7.52 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700-1p", "somaloy-700hr-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700-1p"], ["somaloy-700hr-3p"]],
-    priorityProperties: ["coreLossHigh", "coreLossLow"],
+    priorityProperties: ["coreLossHigh", "coreLoss400"],
+    priorityWeights: { coreLossHigh: 100, coreLoss400: 85 },
   },
   {
     id: "robotics-compact",
@@ -1443,7 +1698,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 700HR 5P 7.50 g/cm³", "Somaloy 1000 3P 7.56 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700hr-5p", "somaloy-1000-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700hr-5p"], ["somaloy-1000-3p"]],
-    priorityProperties: ["permeability", "saturationInduction", "coreLossHigh"],
+    priorityProperties: ["coreLoss400", "permeability", "saturationInduction"],
+    priorityWeights: { coreLoss400: 100, permeability: 100, saturationInduction: 70 },
   },
   {
     id: "drones",
@@ -1453,7 +1709,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 700HR 5P 7.50 g/cm³", "Somaloy 1000 3P 7.56 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700hr-5p", "somaloy-1000-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700hr-5p"], ["somaloy-1000-3p"]],
-    priorityProperties: ["coreLossHigh", "permeability", "saturationInduction"],
+    priorityProperties: ["coreLossHigh", "permeability", "saturationInduction", "transverseRuptureStrength"],
+    priorityWeights: { coreLossHigh: 100, permeability: 85, saturationInduction: 70, transverseRuptureStrength: 60 },
   },
   {
     id: "transformers",
@@ -1463,7 +1720,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 110i 5P 7.30 g/cm³", "Somaloy 110i 1P 7.26 g/cm³", "Somaloy 130i 5P 7.44 g/cm³"],
     recommendedMaterialIds: ["somaloy-110i-5p", "somaloy-110i-1p", "somaloy-130i-5p"],
     recommendedGroups: [["somaloy-110i-5p"], ["somaloy-110i-1p"], ["somaloy-130i-5p"]],
-    priorityProperties: ["coreLossHigh", "resistivity", "permeability"],
+    priorityProperties: ["coreLossHigh", "coreLossHigh20k", "coreLossLow50", "resistivity", "permeability"],
+    priorityWeights: { coreLossHigh: 100, coreLossHigh20k: 100, coreLossLow50: 70, resistivity: 85, permeability: 70 },
   },
   {
     id: "solenoids-actuators",
@@ -1473,6 +1731,7 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Fe / FeP solutions (uncoated)", "Somaloy 500 1P 7.37 g/cm³"],
     recommendedMaterialIds: [...FE_FEP_FAMILY, "somaloy-500-1p"],
     recommendedGroups: [FE_FEP_FAMILY, ["somaloy-500-1p"]],
-    priorityProperties: ["saturationInduction", "permeability"],
+    priorityProperties: ["permeability", "saturationInduction"],
+    priorityWeights: { permeability: 100, saturationInduction: 85 },
   },
 ];

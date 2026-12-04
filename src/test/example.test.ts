@@ -1,8 +1,22 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadComparedMaterials, saveComparedMaterials } from "@/lib/materialStorage";
-import { applications, materials, motorDesignerApplications, propertyLabels, somaloyMaterialFamilies } from "@/data/materials";
+import { applications, getScoreProperty, materials, motorDesignerApplications, propertyLabels, somaloyMaterialFamilies, selectGeometryVariant, recommendationGroupIncludesMaterial } from "@/data/materials";
 
 describe("datasheet-backed Somaloy catalogue", () => {
+  it("does not filter by resistivity or passive-frequency properties without raw datasheet values", () => {
+    const resistivityOnly = materials.filter((material) =>
+      getScoreProperty(material, "resistivity") !== undefined
+    );
+
+    expect(resistivityOnly.some((material) => material.brand === "Iron")).toBe(false);
+    expect(resistivityOnly.some((material) => material.category.includes("7P"))).toBe(true);
+
+    materials.filter((material) => material.brand === "Iron").forEach((material) => {
+      expect(getScoreProperty(material, "coreLossHigh20k")).toBeUndefined();
+      expect(getScoreProperty(material, "coreLossLow50")).toBeUndefined();
+    });
+  });
+
   it("contains every selectable density variant in the supplied datasheet", () => {
     const documentedMaterials = materials.filter((material) => material.datasheet);
 
@@ -57,6 +71,25 @@ describe("datasheet-backed Somaloy catalogue", () => {
     expect(standard7001P?.datasheet?.densityGPerCm3).toBe(7.39);
     expect(standard7001P?.specifications?.["B@10kA/m"]).toBe("1.5 T");
     expect(standard7001P?.specifications?.["Core loss 1T/100Hz"]).toBe("10 W/kg");
+  });
+
+  it("selects the highest density for simple geometry and the lowest for complex geometry", () => {
+    const sevenP = somaloyMaterialFamilies.find((family) => family.name === "Somaloy 700 7P")!;
+    const standard7001P = somaloyMaterialFamilies.find((family) => family.name === "Somaloy 700 1P")!;
+
+    expect(selectGeometryVariant(sevenP.variants, "simple").datasheet?.densityGPerCm3).toBe(7.50);
+    expect(selectGeometryVariant(sevenP.variants, "complex").datasheet?.variantLabel).toBe("Tall parts");
+    expect(selectGeometryVariant(sevenP.variants, "complex").datasheet?.densityGPerCm3).toBe(7.40);
+    expect(selectGeometryVariant(standard7001P.variants, "simple").datasheet?.densityGPerCm3)
+      .toBeGreaterThan(selectGeometryVariant(standard7001P.variants, "complex").datasheet?.densityGPerCm3 ?? 0);
+  });
+
+  it("keeps complex geometry variants in their application recommendation group", () => {
+    const application = motorDesignerApplications.find((item) => item.id === "afm-traction")!;
+    const sevenP = somaloyMaterialFamilies.find((family) => family.name === "Somaloy 700 7P")!;
+    const tallParts = selectGeometryVariant(sevenP.variants, "complex");
+
+    expect(recommendationGroupIncludesMaterial(application.recommendedGroups[0], tallParts)).toBe(true);
   });
 
   it("exposes one TRS specification for every coated grade", () => {
@@ -122,11 +155,11 @@ describe("datasheet-backed Somaloy catalogue", () => {
     expect(somaloy1000FiveP740?.datasheet?.mechanical.tensileYieldStrengthMPa).toBe(25);
     expect(somaloy1000FiveP740?.specifications?.["Tensile strength/yield strength"]).toBe("25/25 MPa");
     expect(sevenP?.datasheet?.physical).not.toHaveProperty("resistivityMicroOhmM");
-    expect(sevenP?.scoreProperties).not.toHaveProperty("resistivity");
+    expect(sevenP?.scoreProperties?.resistivity).toBe(100);
     expect(sevenP?.scoreProperties?.saturationInduction).toBe(73);
     expect(highStrength?.scoreProperties?.saturationInduction).toBe(100);
     expect(sevenP?.description).toBe(
-      "Somaloy 700 7P at 7.50 g/cm³: core loss @1T/100Hz 6.5 W/kg; core loss @1T/1kHz 84 W/kg.",
+      "Somaloy 700 7P at 7.50 g/cm³: core loss @1T/100Hz 6.5 W/kg; core loss @1T/400Hz 29 W/kg.",
     );
     expect(sevenP?.description).not.toContain("resistivity");
     expect(grade?.description).toContain("TRS 120 MPa");

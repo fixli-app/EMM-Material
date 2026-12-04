@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { getScoreProperty, materials, propertyLabels, scorePropertyKeys, type Material, type ScorePropertyKey } from "@/data/materials";
+import { getScoreProperty, getPropertyDisplayValue, materials, propertyLabels, scorePropertyKeys, type Material, type ScorePropertyKey } from "@/data/materials";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import MaterialCard from "./MaterialCard";
@@ -191,7 +191,7 @@ const MaterialSelector = ({ onCompare, compareList }: MaterialSelectorProps) => 
                         {
                           label: filteredMaterials[0].material.name,
                           data: scorePropertyKeys.map(
-                            (key) => getScoreProperty(filteredMaterials[0].material, key) ?? 0
+                            (key) => getPropertyDisplayValue(filteredMaterials[0].material, key)?.barPercent ?? 0
                           ),
                           color: brandColors.blue,
                         },
