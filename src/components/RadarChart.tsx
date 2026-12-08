@@ -16,7 +16,7 @@ interface RadarChartProps {
 
 const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = false }: RadarChartProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [hoveredDataset, setHoveredDataset] = useState<string | null>(null);
+  const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -41,12 +41,12 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
 
         if (distance <= closestDistance) {
           closestDistance = distance;
-          closestLabel = dataset.label;
+          closestLabel = labels[index];
         }
       });
     });
 
-    setHoveredDataset((current) => current === closestLabel ? current : closestLabel);
+    setHoveredLabel((current) => current === closestLabel ? current : closestLabel);
   };
 
   useEffect(() => {
@@ -154,20 +154,20 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
 
   return (
     <div className="relative flex flex-col items-center">
-      {hoveredDataset && (
+      {hoveredLabel && (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute left-1/2 top-1 z-10 max-w-[calc(100%-1rem)] -translate-x-1/2 truncate rounded-md border border-border bg-card/95 px-3 py-1 text-[11px] font-semibold text-foreground shadow-sm"
+          className="pointer-events-none absolute left-1/2 top-1 z-10 max-w-[calc(100%-1rem)] -translate-x-1/2 whitespace-normal break-words rounded-md border border-border bg-card/95 px-3 py-1.5 text-center text-[11px] font-semibold leading-snug text-foreground shadow-sm"
         >
-          {hoveredDataset}
+          {hoveredLabel}
         </div>
       )}
       <canvas
         ref={canvasRef}
         style={{ width: size, height: size }}
         onPointerMove={handlePointerMove}
-        onPointerLeave={() => setHoveredDataset(null)}
+        onPointerLeave={() => setHoveredLabel(null)}
       />
       {(datasets.length > 1 || (showSingleDatasetLegend && datasets.length === 1)) && (
         <div className="mt-2 flex items-center gap-4">

@@ -700,7 +700,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                 {densityChartFamily && (
                   <div className="rounded-xl border border-border bg-card p-4">
                     <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Density profile
+                      Material profile
                     </p>
                     <Select value={densityChartFamily.id} onValueChange={setDensityChartFamilyId}>
                       <SelectTrigger className="mb-3 h-9 text-xs">
@@ -1008,22 +1008,24 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                 </div>
 
                 {/* Quick-activate all SMC properties */}
-                <button
-                  onClick={() => {
-                    setHasUserFineTuned(true);
-                    setWeights((prev) =>
-                      prev.map((w) =>
-                        smcPropertyKeys.includes(w.key) ? { ...w, active: true, value: Math.max(w.value, 70) } : w,
-                      ),
-                    );
-                  }}
-                  className="w-full rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-left transition-colors hover:bg-accent/10"
-                >
-                  <p className="text-xs font-semibold text-primary">Activate all magnetic properties</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
-                    Enable permeability, core losses and Bsat at once
-                  </p>
-                </button>
+                {!selectedApplication && (
+                  <button
+                    onClick={() => {
+                      setHasUserFineTuned(true);
+                      setWeights((prev) =>
+                        prev.map((w) =>
+                          smcPropertyKeys.includes(w.key) ? { ...w, active: true, value: Math.max(w.value, 70) } : w,
+                        ),
+                      );
+                    }}
+                    className="w-full rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-left transition-colors hover:bg-accent/10"
+                  >
+                    <p className="text-xs font-semibold text-primary">Activate all magnetic properties</p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      Enable permeability, core losses and Bsat at once
+                    </p>
+                  </button>
+                )}
               </div>
             </div>
 
