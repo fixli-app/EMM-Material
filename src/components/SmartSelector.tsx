@@ -624,7 +624,11 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       </div>
                       <h3 className="relative z-10 mb-1.5 text-base font-bold text-foreground">{app.name}</h3>
                       <p className="relative z-10 mb-3 text-xs leading-relaxed text-muted-foreground">{app.description}</p>
-                      <div className="relative z-10 mt-auto w-full border-t border-border pt-3">
+                      <div className="relative z-10 mt-auto w-full pt-3">
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-0 top-0 h-px w-1/2 bg-border [mask-image:linear-gradient(to_right,#000_0%,#000_72%,transparent_100%)]"
+                        />
                         <p className="relative z-10 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                           Recommended grades
                         </p>
