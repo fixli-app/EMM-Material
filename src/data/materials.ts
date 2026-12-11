@@ -1665,8 +1665,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 130i 5P 7.44 g/cm³", "Somaloy 1000 3P 7.56 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-130i-5p", "somaloy-1000-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-130i-5p"], ["somaloy-1000-3p"]],
-    priorityProperties: ["coreLoss400", "permeability", "saturationInduction"],
-    priorityWeights: { coreLoss400: 100, permeability: 80, saturationInduction: 80 },
+    priorityProperties: ["coreLoss400", "permeability", "saturationInduction", "transverseRuptureStrength"],
+    priorityWeights: { coreLoss400: 100, permeability: 80, saturationInduction: 80, transverseRuptureStrength: 70 },
   },
   {
     id: "electric-pumps",
@@ -1687,8 +1687,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 700 7P 7.50 g/cm³", "Somaloy 700 1P 7.45 g/cm³", "Somaloy 700HR 3P 7.52 g/cm³"],
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700-1p", "somaloy-700hr-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700-1p"], ["somaloy-700hr-3p"]],
-    priorityProperties: ["coreLossHigh", "coreLoss400"],
-    priorityWeights: { coreLossHigh: 100, coreLoss400: 85 },
+    priorityProperties: ["coreLossHigh", "coreLoss400", "saturationInduction"],
+    priorityWeights: { coreLossHigh: 100, coreLoss400: 85, saturationInduction: 70 },
   },
   {
     id: "robotics-compact",
@@ -1699,7 +1699,7 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedMaterialIds: [...SOMALOY_7P_FAMILY, "somaloy-700hr-5p", "somaloy-1000-3p"],
     recommendedGroups: [SOMALOY_7P_FAMILY, ["somaloy-700hr-5p"], ["somaloy-1000-3p"]],
     priorityProperties: ["coreLoss400", "permeability", "saturationInduction"],
-    priorityWeights: { coreLoss400: 100, permeability: 100, saturationInduction: 70 },
+    priorityWeights: { coreLoss400: 100, permeability: 100, saturationInduction: 80 },
   },
   {
     id: "drones",
@@ -1720,8 +1720,8 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedLabels: ["Somaloy 110i 5P 7.30 g/cm³", "Somaloy 110i 1P 7.26 g/cm³", "Somaloy 130i 5P 7.44 g/cm³"],
     recommendedMaterialIds: ["somaloy-110i-5p", "somaloy-110i-1p", "somaloy-130i-5p"],
     recommendedGroups: [["somaloy-110i-5p"], ["somaloy-110i-1p"], ["somaloy-130i-5p"]],
-    priorityProperties: ["coreLossHigh", "coreLossHigh20k", "coreLossLow50", "resistivity", "permeability"],
-    priorityWeights: { coreLossHigh: 100, coreLossHigh20k: 100, coreLossLow50: 70, resistivity: 85, permeability: 70 },
+    priorityProperties: ["coreLossHigh20k", "coreLossLow50", "permeability", "saturationInduction"],
+    priorityWeights: { coreLossHigh20k: 100, coreLossLow50: 70, permeability: 70, saturationInduction: 80 },
   },
   {
     id: "solenoids-actuators",

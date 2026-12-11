@@ -58,6 +58,14 @@ const smcPropertyKeys: PropertyKey[] = [
   "saturationInduction",
 ];
 const generalPropertyKeys: PropertyKey[] = ["resistivity", "transverseRuptureStrength"];
+const passiveFrequencyKeys: PropertyKey[] = [
+  "coreLossHigh10k",
+  "coreLossHigh20k",
+  "coreLossHigh30k",
+  "coreLossLow50",
+  "coreLossLow60",
+];
+const passiveExcludedCoreLossKeys: PropertyKey[] = ["coreLossLow", "coreLoss400", "coreLossHigh"];
 
 const createDefaultWeights = (): PropertyWeight[] => allPropertyKeys.map((key) => ({ key, value: 50, active: false }));
 
@@ -252,17 +260,23 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
   // Always SMC context
   const smcTech = technologyAreas[0]; // soft-magnetics
 
+  const availablePropertyKeys = useMemo(() => {
+    if (!selectedApplication) return allPropertyKeys;
+    const excludedKeys = selectedApplication.id === "transformers" ? passiveExcludedCoreLossKeys : passiveFrequencyKeys;
+    return allPropertyKeys.filter((key) => !excludedKeys.includes(key));
+  }, [selectedApplication]);
+
   // Properties available for filtering, SMC-relevant set, no application coupling
   const applicationRelevantKeys = useMemo((): PropertyKey[] => {
     if (!selectedApplication || hasUserFineTuned) return [];
     return selectedApplication.priorityProperties.filter((key) => {
       const weight = weights.find((item) => item.key === key);
-      return weight?.active ?? false;
+      return availablePropertyKeys.includes(key) && (weight?.active ?? false);
     });
-  }, [selectedApplication, hasUserFineTuned, weights]);
+  }, [selectedApplication, hasUserFineTuned, weights, availablePropertyKeys]);
 
   const relevantPropertyKeys = useMemo((): PropertyKey[] => {
-    const baseKeys = smcPropertyKeys.filter((key) => key !== "coreLossHigh10k");
+    const baseKeys = smcPropertyKeys;
     const frequencyKeys: PropertyKey[] = [
       "coreLossHigh20k",
       "coreLossLow50",
@@ -270,8 +284,9 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
       "coreLossHigh30k",
     ];
 
-    return [...baseKeys, ...frequencyKeys, ...generalPropertyKeys];
-  }, []);
+    return [...baseKeys, ...frequencyKeys, ...generalPropertyKeys]
+      .filter((key) => availablePropertyKeys.includes(key));
+  }, [availablePropertyKeys]);
 
   const activeWeights = weights.filter((w) => w.active && relevantPropertyKeys.includes(w.key));
   const hasActiveFilters = activeWeights.length > 0;
@@ -488,7 +503,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
         ?? densityChartFamily.variants[0]
     : undefined;
   const densityChartPropertyKeys = densityChartFamily?.variants.length
-    ? scorePropertyKeys.filter((key) => densityChartFamily.variants.every((variant) => getScoreProperty(variant, key) !== undefined))
+    ? availablePropertyKeys.filter((key) => densityChartFamily.variants.every((variant) => getScoreProperty(variant, key) !== undefined))
     : [];
 
   const selectDensityVariant = (familyId: string, materialId: string) => {
@@ -751,7 +766,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                           material={selectedMaterial}
                           displayName={family.name}
                           densityVariants={[selectedMaterial]}
-                          relevantProperties={scorePropertyKeys}
+                          relevantProperties={availablePropertyKeys}
                           onCompare={() => onCompare(selectedMaterial)}
                           isInCompare={compareList.some((item) => item.id === selectedMaterial.id)}
                           onOpenDataSheet={(url, title) => setDataSheetModal({ url, title })}
@@ -768,7 +783,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       <MaterialCard
                         key={material.id}
                         material={material}
-                        relevantProperties={scorePropertyKeys}
+                        relevantProperties={availablePropertyKeys}
                         onCompare={() => onCompare(material)}
                         isInCompare={compareList.some((item) => item.id === material.id)}
                         onOpenDataSheet={(url, title) => setDataSheetModal({ url, title })}
@@ -876,7 +891,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
               )}
             </section>
 
-            <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_372px]">
               {/* Grouped property panels */}
               <StaggerContainer className="space-y-6">
                 {groupedWeights.map((group) => (
@@ -978,10 +993,12 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
               <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
                 {hasScoringFilters && (
                   <div className="rounded-xl border border-border bg-card p-4">
-                    <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Requirement Profile
                     </p>
                     <RadarChart
+                      size={300}
+                      wideLabels
                       datasets={[
                         {
                           label: "Your requirements",
@@ -993,7 +1010,6 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                         },
                       ]}
                       labels={relevantPropertyKeys.map((key) => propertyLabels[key].label)}
-                      size={240}
                     />
                   </div>
                 )}
@@ -1057,7 +1073,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                 </span>
               </div>
             )}
-            <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
+            <div className="grid gap-8 lg:grid-cols-[372px_1fr]">
               {/* Sidebar filters */}
               <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
                 {selectedApplication && (
@@ -1121,7 +1137,8 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       {hasScoringFilters && visibleMaterials.length > 0 ? "Requirements vs. Best Match" : "Application Profile"}
                     </p>
                     <RadarChart
-                      size={220}
+                      size={300}
+                      wideLabels
                       datasets={[
                         {
                           label: selectedApplication ? "Selected properties" : "Your requirements",
@@ -1150,7 +1167,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       Property Profile
                     </p>
                     <RadarChart
-                      size={220}
+                      size={300}
                       labels={comparisonProfileKeys.map((key) => propertyLabels[key].label.replace(/ relative score$/, ""))}
                       datasets={compareList.map((material, index) => ({
                         label: material.name,

@@ -12,20 +12,23 @@ interface RadarChartProps {
   labels: string[];
   size?: number;
   showSingleDatasetLegend?: boolean;
+  wideLabels?: boolean;
 }
 
-const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = false }: RadarChartProps) => {
+const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = false, wideLabels = false }: RadarChartProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+  const width = size + (wideLabels ? 40 : 0);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas || labels.length === 0 || datasets.length === 0) return;
 
     const bounds = canvas.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width) * size;
+    const x = ((event.clientX - bounds.left) / bounds.width) * width;
     const y = ((event.clientY - bounds.top) / bounds.height) * size;
-    const center = size / 2;
+    const centerX = width / 2;
+    const centerY = size / 2;
     const radius = size / 2 - 50;
     const step = (2 * Math.PI) / labels.length;
     let closestLabel: string | null = null;
@@ -35,8 +38,8 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
       dataset.data.forEach((value, index) => {
         const pointRadius = (radius * value) / 100;
         const angle = index * step - Math.PI / 2;
-        const pointX = center + pointRadius * Math.cos(angle);
-        const pointY = center + pointRadius * Math.sin(angle);
+        const pointX = centerX + pointRadius * Math.cos(angle);
+        const pointY = centerY + pointRadius * Math.sin(angle);
         const distance = (x - pointX) ** 2 + (y - pointY) ** 2;
 
         if (distance <= closestDistance) {
@@ -60,17 +63,17 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
     const labelColor = styles.getPropertyValue("--chart-label").trim() || brandColors.grey70;
 
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = size * dpr;
+    canvas.width = width * dpr;
     canvas.height = size * dpr;
     ctx.scale(dpr, dpr);
 
-    const cx = size / 2;
+    const cx = width / 2;
     const cy = size / 2;
     const radius = size / 2 - 50;
     const n = labels.length;
     const step = (2 * Math.PI) / n;
 
-    ctx.clearRect(0, 0, size, size);
+    ctx.clearRect(0, 0, width, size);
 
     // Draw grid
     for (let level = 1; level <= 5; level++) {
@@ -135,22 +138,48 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
       });
     });
 
-    // Draw labels
-    ctx.font = "9px Arial, sans-serif";
+    // Draw complete property names around the chart.
+    ctx.font = "8px Arial, sans-serif";
     ctx.fillStyle = labelColor;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    const wrapLabel = (label: string): string[] => {
+      const words = label.split(/\s+/);
+      const lines: string[] = [];
+      let line = "";
+
+      words.forEach((word) => {
+        const candidate = line ? `${line} ${word}` : word;
+        if (candidate.length <= 15 || line.length === 0) {
+          line = candidate;
+        } else {
+          lines.push(line);
+          line = word;
+        }
+      });
+      if (line) lines.push(line);
+      return wideLabels ? lines : lines.slice(0, 2);
+    };
+
     labels.forEach((label, i) => {
       const angle = i * step - Math.PI / 2;
-      const lx = cx + (radius + 22) * Math.cos(angle);
-      const ly = cy + (radius + 22) * Math.sin(angle);
-      
-      // Truncate long labels
-      const short = label.length > 12 ? label.slice(0, 10) + "…" : label;
-      ctx.fillText(short, lx, ly);
+      const lx = cx + (radius + 34) * Math.cos(angle);
+      const ly = cy + (radius + 34) * Math.sin(angle);
+      const lines = wrapLabel(label);
+      const lineHeight = 10;
+      const halfWidth = wideLabels ? Math.max(0, ...lines.map((line) => ctx.measureText(line).width)) / 2 : 0;
+      const labelX = wideLabels ? Math.max(halfWidth, Math.min(width - halfWidth, lx)) : lx;
+      const height = (lines.length - 1) * lineHeight;
+      const startY = wideLabels
+        ? Math.max(5, Math.min(size - 5 - height, ly - height / 2))
+        : ly - height / 2;
+
+      lines.forEach((line, lineIndex) => {
+        ctx.fillText(line, labelX, startY + lineIndex * lineHeight);
+      });
     });
-  }, [datasets, labels, size]);
+  }, [datasets, labels, size, wideLabels, width]);
 
   return (
     <div className="relative flex flex-col items-center">
@@ -165,9 +194,10 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
       )}
       <canvas
         ref={canvasRef}
-        style={{ width: size, height: size }}
+        style={wideLabels ? { width, maxWidth: "100%", height: "auto" } : { width: size, height: size }}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setHoveredLabel(null)}
+        aria-label="Radar chart"
       />
       {(datasets.length > 1 || (showSingleDatasetLegend && datasets.length === 1)) && (
         <div className="mt-2 flex items-center gap-4">
