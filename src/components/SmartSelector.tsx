@@ -5,6 +5,7 @@ import {
   materials,
   getScoreProperty,
   getPropertyDisplayValue,
+  getPropertyInfo,
   propertyLabels,
   scorePropertyKeys,
   technologyAreas,
@@ -131,6 +132,11 @@ const loadPersistedState = (): PersistedSelectorState | null => {
       && motorDesignerApplications.some((application) => application.id === parsed.applicationId)
       ? parsed.applicationId
       : null;
+    const savedPermeability = savedWeights.get("permeability");
+    if (applicationId === "transformers" && parsed.hasUserFineTuned !== true
+      && savedPermeability?.active && savedPermeability.value === 70) {
+      savedWeights.set("permeability", { ...savedPermeability, value: 10 });
+    }
     const step: Step = parsed.step === "properties" || parsed.step === "results" ? parsed.step : "application";
 
     return {
@@ -276,23 +282,18 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
   }, [selectedApplication, hasUserFineTuned, weights, availablePropertyKeys]);
 
   const relevantPropertyKeys = useMemo((): PropertyKey[] => {
-    const baseKeys = smcPropertyKeys;
-    const frequencyKeys: PropertyKey[] = [
-      "coreLossHigh20k",
-      "coreLossLow50",
-      "coreLossLow60",
-      "coreLossHigh30k",
-    ];
-
-    return [...baseKeys, ...frequencyKeys, ...generalPropertyKeys]
+    return [...new Set([...smcPropertyKeys, ...generalPropertyKeys])]
       .filter((key) => availablePropertyKeys.includes(key));
   }, [availablePropertyKeys]);
 
   const activeWeights = weights.filter((w) => w.active && relevantPropertyKeys.includes(w.key));
   const hasActiveFilters = activeWeights.length > 0;
-  const hasScoringFilters = (!selectedApplication || hasUserFineTuned) && hasActiveFilters;
-  const showAllCatalog = !hasScoringFilters && (!selectedApplication || hasUserFineTuned);
-  const scoringWeights = hasScoringFilters ? activeWeights : [];
+  const scoreableWeights = activeWeights.filter((w) =>
+    selectedApplication?.id !== "transformers" || w.key !== "permeability",
+  );
+  const hasScoringFilters = (!selectedApplication || hasUserFineTuned) && scoreableWeights.length > 0;
+  const showAllCatalog = !hasScoringFilters && (!selectedApplication || (hasUserFineTuned && !hasActiveFilters));
+  const scoringWeights = hasScoringFilters ? scoreableWeights : [];
 
   const scoredMaterials = useMemo(() => {
     const showAllAfterClearingRequirements = hasUserFineTuned && !hasActiveFilters;
@@ -330,7 +331,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
       : pool;
 
     const eligiblePool = scoringWeights.length > 0
-      ? geometryPool.filter((material) => scoringWeights.every((weight) => getScoreProperty(material, weight.key) !== undefined))
+      ? geometryPool.filter((material) => scoringWeights.every((weight) => getScoreProperty(material, weight.key, selectedApplication?.id) !== undefined))
       : geometryPool;
 
     const allScored = eligiblePool.map((material) => {
@@ -339,7 +340,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
 
       if (scoringWeights.length > 0) {
         scoringWeights.forEach((w) => {
-          const propValue = getScoreProperty(material, w.key);
+          const propValue = getScoreProperty(material, w.key, selectedApplication?.id);
           if (propValue === undefined) return;
           const weight = w.value / 100;
           totalScore += propValue * weight;
@@ -395,10 +396,6 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
 
     return topMatches;
   }, [scoredMaterials, hasScoringFilters]);
-  const resultPropertyKeys = visibleMaterials[0]
-    ? relevantPropertyKeys.filter((key) => getScoreProperty(visibleMaterials[0].material, key) !== undefined)
-    : [];
-  const radarPropertyKeys = hasScoringFilters && visibleMaterials.length > 0 ? resultPropertyKeys : relevantPropertyKeys;
   const comparisonProfileKeys = compareList.length > 0
     ? scorePropertyKeys.filter((key) => compareList.every((material) => getScoreProperty(material, key) !== undefined))
     : relevantPropertyKeys;
@@ -692,7 +689,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-foreground">All materials</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Select a grade and density, then add the exact variant to Compare.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Select a grade and Compare.</p>
                 {geometryType && (
                   <div className="mt-3 flex items-center gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Geometry</span>
@@ -714,7 +711,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
               </button>
             </div>
 
-            <div className="grid items-start gap-8 xl:grid-cols-[300px_minmax(0,1fr)]">
+            <div className="grid items-start gap-8 xl:grid-cols-[372px_minmax(0,1fr)]">
               <aside className="space-y-4 xl:sticky xl:top-20">
                 {densityChartFamily && (
                   <div className="rounded-xl border border-border bg-card p-4">
@@ -734,7 +731,8 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       </SelectContent>
                     </Select>
                     <RadarChart
-                      size={260}
+                      size={300}
+                      wideLabels
                       showSingleDatasetLegend
                       labels={densityChartPropertyKeys.map((key) => propertyLabels[key].label.replace(/ relative score$/, ""))}
                       datasets={densityChartVariant ? (() => {
@@ -917,10 +915,10 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                                   <p
                                     className={`text-sm font-medium ${w.active ? "text-foreground" : "text-muted-foreground"}`}
                                   >
-                                    {propertyLabels[w.key].label}
+                                    {getPropertyInfo(w.key, selectedApplication?.id).label}
                                   </p>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">{propertyLabels[w.key].description}</p>
+                                <p className="text-[11px] text-muted-foreground">{getPropertyInfo(w.key, selectedApplication?.id).description}</p>
                               </div>
                               <div
                                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs transition-colors ${
@@ -955,7 +953,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                                     Higher priority favors lower measured core loss at 1 T / 1 kHz.
                                   </p>
                                 )}
-                                {w.key === "permeability" && (
+                                {w.key === "permeability" && selectedApplication?.id !== "transformers" && (
                                   <p className="mt-1 flex items-start gap-1 text-[10px] text-muted-foreground">
                                     <Info className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
                                     Datasheet μmax values range from 220 to 950. Higher permeability enables stronger magnetic flux.
@@ -964,7 +962,9 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                                 {w.key === "saturationInduction" && (
                                   <p className="mt-1 flex items-start gap-1 text-[10px] text-muted-foreground">
                                     <Info className="mt-0.5 h-3 w-3 shrink-0 text-accent" />
-                                    Portfolio B @10 kA/m values range from 1.33 to 1.63 T. Higher values support greater flux density.
+                                    {selectedApplication?.id === "solenoids-actuators"
+                                      ? "Somaloy values are interpolated from the datasheet finite-element magnetising curve; iron values are reported Bmax."
+                                      : "Portfolio B @10 kA/m values range from 1.33 to 1.63 T. Higher values support greater flux density."}
                                   </p>
                                 )}
                                 {w.key === "resistivity" && (
@@ -1009,7 +1009,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                           color: brandColors.orange,
                         },
                       ]}
-                      labels={relevantPropertyKeys.map((key) => propertyLabels[key].label)}
+                      labels={relevantPropertyKeys.map((key) => getPropertyInfo(key, selectedApplication?.id).label)}
                     />
                   </div>
                 )}
@@ -1104,7 +1104,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                     <div className="space-y-2">
                       {activeWeights.map((w) => (
                         <div key={w.key} className="flex items-center gap-2">
-                          <span className="flex-1 truncate text-xs text-foreground">{propertyLabels[w.key].label}</span>
+                          <span className="flex-1 truncate text-xs text-foreground">{getPropertyInfo(w.key, selectedApplication?.id).label}</span>
                           <div className="w-14">
                             <div className="h-1.5 rounded-full bg-secondary">
                               <div
@@ -1130,33 +1130,26 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                   )}
                 </div>}
 
-                {/* Radar overlay */}
                 {(selectedApplication || (hasScoringFilters && visibleMaterials.length > 0)) && (
                   <div className="rounded-xl border border-border bg-card p-4">
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {hasScoringFilters && visibleMaterials.length > 0 ? "Requirements vs. Best Match" : "Application Profile"}
+                      {hasScoringFilters && visibleMaterials.length > 0 ? "Requirements" : "Application Profile"}
                     </p>
                     <RadarChart
                       size={300}
                       wideLabels
+                      showSingleDatasetLegend={hasScoringFilters && visibleMaterials.length > 0}
                       datasets={[
                         {
                           label: selectedApplication ? "Selected properties" : "Your requirements",
-                          data: radarPropertyKeys.map((key) => {
+                          data: relevantPropertyKeys.map((key) => {
                             const w = weights.find((wt) => wt.key === key);
                             return w?.active ? w.value : 0;
                           }),
                           color: brandColors.orange,
                         },
-                        ...(hasScoringFilters && visibleMaterials.length > 0
-                          ? [{
-                              label: visibleMaterials[0].material.name,
-                              data: radarPropertyKeys.map((key) => getPropertyDisplayValue(visibleMaterials[0].material, key)?.barPercent ?? 0),
-                              color: brandColors.blue,
-                            }]
-                          : []),
                       ]}
-                      labels={radarPropertyKeys.map((key) => propertyLabels[key].label.replace(/ relative score$/, ""))}
+                      labels={relevantPropertyKeys.map((key) => getPropertyInfo(key, selectedApplication?.id).label.replace(/ relative score$/, ""))}
                     />
                   </div>
                 )}
@@ -1178,7 +1171,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                     {compareList.length === 1 && (
                       <div className="mt-2 flex items-center justify-center gap-1.5">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: brandColors.blue }} />
-                        <span className="text-[10px] text-muted-foreground">{compareList[0].name}</span>
+                        <span className="text-[10px] text-foreground">{compareList[0].name}</span>
                       </div>
                     )}
                   </div>
@@ -1213,6 +1206,11 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                       </p>
                     )}
                     {hasScoringFilters && <p className="text-xs text-muted-foreground">Ranked by requirement fit · 1 = best match</p>}
+                    {selectedApplication?.id === "solenoids-actuators" && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        ≈ indicates interpolation from the Somaloy finite-element magnetising curve; iron values are reported Bmax.
+                      </p>
+                    )}
                   </div>
                   {!hasScoringFilters && (!selectedApplication || hasUserFineTuned) && (
                     <button
@@ -1232,6 +1230,7 @@ const SmartSelector = ({ onCompare, compareList }: SmartSelectorProps) => {
                     <StaggerItem key={material.id}>
                       <MaterialCard
                         material={material}
+                        applicationId={selectedApplication?.id}
                         matchRank={hasScoringFilters ? index + 1 : undefined}
                         onCompare={() => onCompare(material)}
                         isInCompare={compareList.some((c) => c.id === material.id)}

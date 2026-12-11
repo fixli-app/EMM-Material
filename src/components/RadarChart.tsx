@@ -58,127 +58,138 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const styles = window.getComputedStyle(canvas);
-    const gridColor = styles.getPropertyValue("--chart-grid").trim() || brandColors.grey20;
-    const labelColor = styles.getPropertyValue("--chart-label").trim() || brandColors.grey70;
+    const draw = () => {
+      const bounds = canvas.getBoundingClientRect();
+      if (bounds.width === 0 || bounds.height === 0) return;
+      const styles = window.getComputedStyle(canvas);
+      const gridColor = styles.getPropertyValue("--chart-grid").trim() || brandColors.grey20;
+      const labelColor = styles.getPropertyValue("--chart-label").trim() || brandColors.grey70;
 
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = width * dpr;
-    canvas.height = size * dpr;
-    ctx.scale(dpr, dpr);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(bounds.width * dpr));
+      canvas.height = Math.max(1, Math.round(bounds.height * dpr));
+      ctx.setTransform(canvas.width / width, 0, 0, canvas.height / size, 0, 0);
 
-    const cx = width / 2;
-    const cy = size / 2;
-    const radius = size / 2 - 50;
-    const n = labels.length;
-    const step = (2 * Math.PI) / n;
+      const cx = width / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 50;
+      const n = labels.length;
+      const step = (2 * Math.PI) / n;
 
-    ctx.clearRect(0, 0, width, size);
+      ctx.clearRect(0, 0, width, size);
 
-    // Draw grid
-    for (let level = 1; level <= 5; level++) {
-      const r = (radius * level) / 5;
-      ctx.beginPath();
-      for (let i = 0; i <= n; i++) {
-        const angle = i * step - Math.PI / 2;
-        const x = cx + r * Math.cos(angle);
-        const y = cy + r * Math.sin(angle);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-    }
-
-    // Draw axes
-    for (let i = 0; i < n; i++) {
-      const angle = i * step - Math.PI / 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
-      ctx.strokeStyle = gridColor;
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-    }
-
-    // Draw datasets
-    datasets.forEach((dataset) => {
-      ctx.beginPath();
-      dataset.data.forEach((value, i) => {
-        const r = (radius * value) / 100;
-        const angle = i * step - Math.PI / 2;
-        const x = cx + r * Math.cos(angle);
-        const y = cy + r * Math.sin(angle);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-
-      ctx.save();
-      ctx.globalAlpha = 0.12;
-      ctx.fillStyle = dataset.color;
-      ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = dataset.color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Draw points
-      dataset.data.forEach((value, i) => {
-        const r = (radius * value) / 100;
-        const angle = i * step - Math.PI / 2;
-        const x = cx + r * Math.cos(angle);
-        const y = cy + r * Math.sin(angle);
+      // Draw grid
+      for (let level = 1; level <= 5; level++) {
+        const r = (radius * level) / 5;
         ctx.beginPath();
-        ctx.arc(x, y, 3, 0, 2 * Math.PI);
+        for (let i = 0; i <= n; i++) {
+          const angle = i * step - Math.PI / 2;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+
+      // Draw axes
+      for (let i = 0; i < n; i++) {
+        const angle = i * step - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+
+      // Draw datasets
+      datasets.forEach((dataset) => {
+        ctx.beginPath();
+        dataset.data.forEach((value, i) => {
+          const r = (radius * value) / 100;
+          const angle = i * step - Math.PI / 2;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+
+        ctx.save();
+        ctx.globalAlpha = 0.12;
         ctx.fillStyle = dataset.color;
         ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = dataset.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw points
+        dataset.data.forEach((value, i) => {
+          const r = (radius * value) / 100;
+          const angle = i * step - Math.PI / 2;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, 2 * Math.PI);
+          ctx.fillStyle = dataset.color;
+          ctx.fill();
+        });
       });
-    });
 
-    // Draw complete property names around the chart.
-    ctx.font = "8px Arial, sans-serif";
-    ctx.fillStyle = labelColor;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+      // Draw complete property names around the chart.
+      ctx.font = `600 8px ${styles.fontFamily || "Arial, Helvetica, sans-serif"}`;
+      ctx.fillStyle = labelColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
 
-    const wrapLabel = (label: string): string[] => {
-      const words = label.split(/\s+/);
-      const lines: string[] = [];
-      let line = "";
+      const wrapLabel = (label: string): string[] => {
+        const words = label.split(/\s+/);
+        const lines: string[] = [];
+        let line = "";
 
-      words.forEach((word) => {
-        const candidate = line ? `${line} ${word}` : word;
-        if (candidate.length <= 15 || line.length === 0) {
-          line = candidate;
-        } else {
-          lines.push(line);
-          line = word;
-        }
+        words.forEach((word) => {
+          const candidate = line ? `${line} ${word}` : word;
+          if (candidate.length <= 15 || line.length === 0) {
+            line = candidate;
+          } else {
+            lines.push(line);
+            line = word;
+          }
+        });
+        if (line) lines.push(line);
+        return lines;
+      };
+
+      labels.forEach((label, i) => {
+        const angle = i * step - Math.PI / 2;
+        const lx = cx + (radius + 34) * Math.cos(angle);
+        const ly = cy + (radius + 34) * Math.sin(angle);
+        const lines = wrapLabel(label);
+        const lineHeight = 10;
+        const halfWidth = Math.max(0, ...lines.map((line) => ctx.measureText(line).width)) / 2;
+        const labelX = Math.max(halfWidth, Math.min(width - halfWidth, lx));
+        const height = (lines.length - 1) * lineHeight;
+        const startY = Math.max(6, Math.min(size - 6 - height, ly - height / 2));
+
+        lines.forEach((line, lineIndex) => {
+          ctx.fillText(line, labelX, startY + lineIndex * lineHeight);
+        });
       });
-      if (line) lines.push(line);
-      return wideLabels ? lines : lines.slice(0, 2);
     };
 
-    labels.forEach((label, i) => {
-      const angle = i * step - Math.PI / 2;
-      const lx = cx + (radius + 34) * Math.cos(angle);
-      const ly = cy + (radius + 34) * Math.sin(angle);
-      const lines = wrapLabel(label);
-      const lineHeight = 10;
-      const halfWidth = wideLabels ? Math.max(0, ...lines.map((line) => ctx.measureText(line).width)) / 2 : 0;
-      const labelX = wideLabels ? Math.max(halfWidth, Math.min(width - halfWidth, lx)) : lx;
-      const height = (lines.length - 1) * lineHeight;
-      const startY = wideLabels
-        ? Math.max(5, Math.min(size - 5 - height, ly - height / 2))
-        : ly - height / 2;
-
-      lines.forEach((line, lineIndex) => {
-        ctx.fillText(line, labelX, startY + lineIndex * lineHeight);
-      });
-    });
+    draw();
+    const resizeObserver = new ResizeObserver(draw);
+    resizeObserver.observe(canvas);
+    window.addEventListener("resize", draw);
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", draw);
+    };
   }, [datasets, labels, size, wideLabels, width]);
 
   return (
@@ -194,7 +205,7 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
       )}
       <canvas
         ref={canvasRef}
-        style={wideLabels ? { width, maxWidth: "100%", height: "auto" } : { width: size, height: size }}
+        style={wideLabels ? { width, maxWidth: "100%", height: "auto", aspectRatio: `${width} / ${size}` } : { width: size, height: size }}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setHoveredLabel(null)}
         aria-label="Radar chart"
@@ -207,7 +218,7 @@ const RadarChart = ({ datasets, labels, size = 240, showSingleDatasetLegend = fa
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: d.color }}
               />
-              <span className="text-[10px] text-muted-foreground">{d.label}</span>
+              <span className="text-[10px] text-foreground">{d.label}</span>
             </div>
           ))}
         </div>

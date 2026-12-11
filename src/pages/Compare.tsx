@@ -14,7 +14,7 @@ const Compare = () => {
     });
   };
 
-  return <ComparisonView materials={compareList} onRemove={removeMaterial} />;
+  return <ComparisonView materials={compareList} onRemove={removeMaterial} applicationId={localStorage.getItem("hoganas-selected-application")} />;
 };
 
 export default Compare;

@@ -50,7 +50,7 @@
     --hoganas-shadow-lg: 0 16px 48px -12px rgb(30 64 121 / 0.18);
     --hoganas-shadow-glow: 0 0 40px -10px rgb(246 139 51 / 0.25);
     --chart-grid: #D1D1D1;
-    --chart-label: #4D4D4D;
+    --chart-label: #262626;
 
     --sidebar-background: 0 0% 96%;
     --sidebar-foreground: 222 55% 19%;
@@ -107,7 +107,7 @@
     --hoganas-shadow-lg: 0 16px 48px -12px rgb(22 37 76 / 0.45);
     --hoganas-shadow-glow: 0 0 40px -10px rgb(246 139 51 / 0.25);
     --chart-grid: #4D4D4D;
-    --chart-label: #D1D1D1;
+    --chart-label: #F5F5F5;
 
     --sidebar-background: 222 45% 14%;
     --sidebar-foreground: 0 0% 96%;

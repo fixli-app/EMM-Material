@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import PdfModal from "./PdfModal";
-import { getScoreProperty, getPropertyDisplayValue, scorePropertyKeys, type Material, propertyLabels } from "@/data/materials";
+import { getScoreProperty, getPropertyDisplayValue, getPropertyInfo, scorePropertyKeys, type Material } from "@/data/materials";
 import RadarChart from "./RadarChart";
 import ExpertInsights from "./ExpertInsights";
 import ContactCallout from "./ContactCallout";
@@ -15,6 +15,7 @@ import { chartSeriesColors } from "@/lib/brandColors";
 interface ComparisonViewProps {
   materials: Material[];
   onRemove: (id: string) => void;
+  applicationId?: string | null;
 }
 
 const colors = chartSeriesColors;
@@ -80,11 +81,11 @@ const SeriesInfoButton = ({ materials }: { materials: Material[] }) => {
   );
 };
 
-const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
+const ComparisonView = ({ materials, onRemove, applicationId }: ComparisonViewProps) => {
   const [dataSheetModal, setDataSheetModal] = useState<{ url: string; title: string } | null>(null);
   const relevantKeys = useMemo(() => {
-    return scorePropertyKeys.filter((key) => materials.every((material) => getScoreProperty(material, key) !== undefined));
-  }, [materials]);
+    return scorePropertyKeys.filter((key) => materials.every((material) => getScoreProperty(material, key, applicationId) !== undefined));
+  }, [materials, applicationId]);
 
   if (materials.length === 0) {
     return (
@@ -118,6 +119,11 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
           <p className="text-sm text-muted-foreground">
             {materials.length} materials selected · Showing {relevantKeys.length} relevant properties
           </p>
+          {applicationId === "solenoids-actuators" && relevantKeys.includes("saturationInduction") && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              ≈ indicates interpolation from the Somaloy finite-element magnetising curve. Iron values are reported Bmax.
+            </p>
+          )}
           </div>
           <button
             type="button"
@@ -135,10 +141,10 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
         <div className="comparison-radar mb-8 flex justify-center rounded-xl border border-border bg-card p-4 sm:p-6">
           <RadarChart
             size={260}
-            labels={relevantKeys.map((k) => propertyLabels[k].label)}
+            labels={relevantKeys.map((k) => getPropertyInfo(k, applicationId).label)}
             datasets={materials.map((m, i) => ({
               label: m.name,
-              data: relevantKeys.map((k) => getPropertyDisplayValue(m, k)?.barPercent ?? 0),
+              data: relevantKeys.map((k) => getPropertyDisplayValue(m, k, applicationId)?.barPercent ?? 0),
               color: colors[i % colors.length],
             }))}
           />
@@ -224,15 +230,15 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
                 )}
                 {/* Relevant properties only */}
                 {relevantKeys.map((key) => {
-                  const displays = materials.map((m) => getPropertyDisplayValue(m, key));
+                  const displays = materials.map((m) => getPropertyDisplayValue(m, key, applicationId));
                   const max = Math.max(...displays.map((display) => display?.barPercent ?? 0));
                   return (
                     <tr key={key} className="border-b border-border">
                       <td className="px-4 py-2.5">
-                        <div className="text-xs font-medium text-muted-foreground">{propertyLabels[key].label}</div>
+                        <div className="text-xs font-medium text-muted-foreground">{getPropertyInfo(key, applicationId).label}</div>
                       </td>
                       {materials.map((m) => {
-                        const display = getPropertyDisplayValue(m, key);
+                        const display = getPropertyDisplayValue(m, key, applicationId);
                         const isTop = display !== undefined
                           && display.barPercent === max
                           && materials.length > 1
@@ -314,7 +320,7 @@ const ComparisonView = ({ materials, onRemove }: ComparisonViewProps) => {
       </div>
 
       <div className="expert-insights print:hidden">
-        <ExpertInsights materials={materials} />
+        <ExpertInsights materials={materials} applicationId={applicationId} />
       </div>
 
       <div className="contact-callout print:hidden">

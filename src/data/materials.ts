@@ -54,6 +54,7 @@ export interface SomaloyDatasheetRecord {
     bAt10000AmT: number;
     coercivityAm: number;
     maximumRelativePermeability: number;
+    magnetisingCurve?: { fieldAm: number; inductionT: number }[];
   };
   coreLossMeasurement: {
     standard: string;
@@ -1230,7 +1231,29 @@ const scoreHigherIsBetter = (value: number, min: number, max: number) =>
 const scoreLowerIsBetter = (value: number, min: number, max: number) =>
   clampScore(((max - value) / (max - min)) * 100);
 
-export const getScoreProperty = (material: Material, key: ScorePropertyKey): number | undefined => {
+const getInductionAt1200 = (material: Material): { value: number; estimated: boolean } | undefined => {
+  const curve = material.datasheet?.magnetic.magnetisingCurve;
+  if (curve) {
+    const exact = curve.find((point) => point.fieldAm === 1200);
+    if (exact) return { value: exact.inductionT, estimated: false };
+    const lower = curve.filter((point) => point.fieldAm < 1200).sort((a, b) => b.fieldAm - a.fieldAm)[0];
+    const upper = curve.filter((point) => point.fieldAm > 1200).sort((a, b) => a.fieldAm - b.fieldAm)[0];
+    if (!lower || !upper) return undefined;
+    const fraction = (1200 - lower.fieldAm) / (upper.fieldAm - lower.fieldAm);
+    return { value: lower.inductionT + fraction * (upper.inductionT - lower.inductionT), estimated: true };
+  }
+  const specification = material.specifications?.["Bmax@1200 A/m"];
+  if (!specification) return undefined;
+  const value = Number.parseFloat(specification);
+  return Number.isFinite(value) ? { value, estimated: false } : undefined;
+};
+
+export const getScoreProperty = (material: Material, key: ScorePropertyKey, applicationId?: string | null): number | undefined => {
+  if (applicationId === "transformers" && key === "permeability") return undefined;
+  if (applicationId === "solenoids-actuators" && key === "saturationInduction") {
+    const induction = getInductionAt1200(material);
+    return induction ? clampScore((induction.value / 1.63) * 100) : undefined;
+  }
   if (key === "resistivity") {
     if (material.category.includes("7P") && material.scoreProperties) {
       return material.scoreProperties.resistivity ?? 100;
@@ -1258,7 +1281,17 @@ export interface PropertyDisplayValue {
 
 const clampDisplayPercent = (value: number) => clampScore(value);
 
-export const getPropertyDisplayValue = (material: Material, key: ScorePropertyKey): PropertyDisplayValue | undefined => {
+export const getPropertyDisplayValue = (material: Material, key: ScorePropertyKey, applicationId?: string | null): PropertyDisplayValue | undefined => {
+  if (applicationId === "transformers" && key === "permeability") return undefined;
+  if (applicationId === "solenoids-actuators" && key === "saturationInduction") {
+    const induction = getInductionAt1200(material);
+    if (!induction) return undefined;
+    return {
+      value: induction.value,
+      label: `${induction.estimated ? "≈" : ""}${induction.value.toFixed(2)} T`,
+      barPercent: clampDisplayPercent((induction.value / 1.63) * 100),
+    };
+  }
   const datasheet = material.datasheet;
 
   if (material.brand === "Iron") {
@@ -1628,6 +1661,16 @@ export const propertyLabels: Record<ScorePropertyKey, { label: string; descripti
   transverseRuptureStrength: { label: "TRS", description: "Ambient transverse rupture strength in MPa" },
 };
 
+export const getPropertyInfo = (key: ScorePropertyKey, applicationId?: string | null) => {
+  if (applicationId === "transformers" && key === "permeability") {
+    return { label: "μin", description: "DC Bias performance improves with lower initial permeability." };
+  }
+  if (applicationId === "solenoids-actuators" && key === "saturationInduction") {
+    return { label: "B @1200 A/m", description: "Magnetic induction at 1200 A/m; Somaloy values are interpolated from the finite-element magnetising curve" };
+  }
+  return propertyLabels[key];
+};
+
 // ============= Motor Designer application paths =============
 // Curated shortlists: only these grades are shown for each application.
 export interface MotorDesignerApplication {
@@ -1721,7 +1764,7 @@ export const motorDesignerApplications: MotorDesignerApplication[] = [
     recommendedMaterialIds: ["somaloy-110i-5p", "somaloy-110i-1p", "somaloy-130i-5p"],
     recommendedGroups: [["somaloy-110i-5p"], ["somaloy-110i-1p"], ["somaloy-130i-5p"]],
     priorityProperties: ["coreLossHigh20k", "coreLossLow50", "permeability", "saturationInduction"],
-    priorityWeights: { coreLossHigh20k: 100, coreLossLow50: 70, permeability: 70, saturationInduction: 80 },
+    priorityWeights: { coreLossHigh20k: 100, coreLossLow50: 70, permeability: 10, saturationInduction: 80 },
   },
   {
     id: "solenoids-actuators",

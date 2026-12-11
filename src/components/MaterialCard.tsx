@@ -1,4 +1,4 @@
-import { getPropertyDisplayValue, type Material, type ScorePropertyKey, propertyLabels } from "@/data/materials";
+import { getPropertyDisplayValue, getPropertyInfo, type Material, type ScorePropertyKey, propertyLabels } from "@/data/materials";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Leaf, Plus, Check, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
@@ -16,11 +16,12 @@ interface MaterialCardProps {
   displayName?: string;
   densityVariants?: Material[];
   onDensityChange?: (materialId: string) => void;
+  applicationId?: string | null;
 }
 
 const formatDensity = (density: number) => density.toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
 
-const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRecommended, relevantProperties, onOpenDataSheet, displayName, densityVariants, onDensityChange }: MaterialCardProps) => {
+const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRecommended, relevantProperties, onOpenDataSheet, displayName, densityVariants, onDensityChange, applicationId }: MaterialCardProps) => {
   const [expanded, setExpanded] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [specificationsExpanded, setSpecificationsExpanded] = useState(false);
@@ -34,11 +35,11 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
   const displayProperties = (relevantProperties
       ? relevantProperties
       : (Object.keys(propertyLabels) as ScorePropertyKey[]).sort((a, b) => {
-          const first = getPropertyDisplayValue(material, a);
-          const second = getPropertyDisplayValue(material, b);
+          const first = getPropertyDisplayValue(material, a, applicationId);
+          const second = getPropertyDisplayValue(material, b, applicationId);
           return (second?.barPercent ?? 0) - (first?.barPercent ?? 0);
         }))
-    .map((key) => ({ key, display: getPropertyDisplayValue(material, key) }))
+    .map((key) => ({ key, display: getPropertyDisplayValue(material, key, applicationId) }))
     .filter((entry): entry is { key: ScorePropertyKey; display: NonNullable<ReturnType<typeof getPropertyDisplayValue>> } => entry.display !== undefined)
     .slice(0, 5);
 
@@ -160,9 +161,9 @@ const MaterialCard = ({ material, score, matchRank, onCompare, isInCompare, isRe
             return (
               <div key={key} className="flex items-center gap-2">
                 <span className="w-24 truncate text-[11px] text-muted-foreground">
-                  {key === "saturationInduction" && material.specifications?.["Bmax@1200 A/m"]
+                  {key === "saturationInduction" && applicationId !== "solenoids-actuators" && material.specifications?.["Bmax@1200 A/m"]
                     ? "Bmax@1200 A/m"
-                    : propertyLabels[key].label}
+                    : getPropertyInfo(key, applicationId).label}
                 </span>
                 <div className="flex-1">
                   <div className="h-1.5 rounded-full bg-secondary">

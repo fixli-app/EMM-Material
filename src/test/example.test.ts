@@ -1,8 +1,27 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadComparedMaterials, saveComparedMaterials } from "@/lib/materialStorage";
-import { applications, getScoreProperty, materials, motorDesignerApplications, propertyLabels, somaloyMaterialFamilies, selectGeometryVariant, recommendationGroupIncludesMaterial } from "@/data/materials";
+import { applications, getPropertyDisplayValue, getScoreProperty, materials, motorDesignerApplications, propertyLabels, somaloyMaterialFamilies, selectGeometryVariant, recommendationGroupIncludesMaterial } from "@/data/materials";
 
 describe("datasheet-backed Somaloy catalogue", () => {
+  it("interpolates both Somaloy 500 1P densities at 1200 A/m only for solenoids", () => {
+    const applicationId = "solenoids-actuators";
+    const high = materials.find((material) => material.id === "somaloy-500-1p")!;
+    const low = materials.find((material) => material.id === "somaloy-500-1p-722")!;
+    const pasc = materials.find((material) => material.id === "pasc-phosphorus")!;
+    const other = materials.find((material) => material.id === "somaloy-700-1p")!;
+
+    expect(getPropertyDisplayValue(high, "saturationInduction", applicationId)?.value).toBeCloseTo(0.64 + (1200 - 1059) / (1511 - 1059) * 0.19);
+    expect(getPropertyDisplayValue(low, "saturationInduction", applicationId)?.value).toBeCloseTo(0.59 + (1200 - 954) / (1396 - 954) * 0.19);
+    expect(getPropertyDisplayValue(high, "saturationInduction", applicationId)?.label).toBe("≈0.70 T");
+    expect(getPropertyDisplayValue(low, "saturationInduction", applicationId)?.label).toBe("≈0.70 T");
+    expect(getPropertyDisplayValue(pasc, "saturationInduction", applicationId)?.label).toBe("1.36 T");
+    expect(getScoreProperty(high, "saturationInduction", applicationId)).toBe(43);
+    expect(getScoreProperty(pasc, "saturationInduction", applicationId)).toBe(83);
+    expect(getScoreProperty(other, "saturationInduction", applicationId)).toBeUndefined();
+    expect(getPropertyDisplayValue(high, "saturationInduction")?.label).toBe("1.51 T");
+    expect(getPropertyDisplayValue(low, "saturationInduction", "robotics-compact")?.label).toBe("1.43 T");
+  });
+
   it("does not filter by resistivity or passive-frequency properties without raw datasheet values", () => {
     const resistivityOnly = materials.filter((material) =>
       getScoreProperty(material, "resistivity") !== undefined

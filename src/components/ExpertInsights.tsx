@@ -1,11 +1,12 @@
 import { useState, useMemo } from "react";
-import { getScoreProperty, motorDesignerApplications, scorePropertyKeys, type Material } from "@/data/materials";
+import { getScoreProperty, getPropertyDisplayValue, motorDesignerApplications, scorePropertyKeys, type Material } from "@/data/materials";
 import { ChevronDown, ChevronUp, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 
 interface ExpertInsightsProps {
   materials: Material[];
+  applicationId?: string | null;
 }
 
 const seriesBadgeColors: Record<string, string> = {
@@ -23,7 +24,7 @@ function getSeriesKey(category: string): string | null {
   return null;
 }
 
-const ExpertInsights = ({ materials }: ExpertInsightsProps) => {
+const ExpertInsights = ({ materials, applicationId }: ExpertInsightsProps) => {
   const [expandedMaterials, setExpandedMaterials] = useState<Set<string>>(() => {
     return new Set(materials.length > 0 ? [materials[0].id] : []);
   });
@@ -42,16 +43,16 @@ const ExpertInsights = ({ materials }: ExpertInsightsProps) => {
   // strongest overall property profile (highest average of normalized values).
   const propertyBestMatch = useMemo(() => {
     if (materials.length < 2) return null;
-    const keys = scorePropertyKeys.filter((key) => materials.every((material) => getScoreProperty(material, key) !== undefined));
+    const keys = scorePropertyKeys.filter((key) => materials.every((material) => getScoreProperty(material, key, applicationId) !== undefined));
     if (keys.length === 0) return null;
     const scored = materials.map((m) => {
-      const total = keys.reduce((sum, key) => sum + (getScoreProperty(m, key) ?? 0), 0);
+      const total = keys.reduce((sum, key) => sum + (getScoreProperty(m, key, applicationId) ?? 0), 0);
       return { material: m, avg: total / keys.length };
     });
     scored.sort((a, b) => b.avg - a.avg);
     if (scored[0].avg === scored[1].avg) return null; // no clear winner
     return scored[0].material;
-  }, [materials]);
+  }, [materials, applicationId]);
 
   const recommendation = useMemo(() => {
     if (!selectedAppContext || materials.length < 2) return null;
@@ -187,7 +188,11 @@ const ExpertInsights = ({ materials }: ExpertInsightsProps) => {
                 topProps.push(`excellent low-frequency core losses (${specs["Core loss 1T/100Hz"] || "Not specified"} @1T/100Hz)`);
               if ((getScoreProperty(m, "coreLossHigh") ?? 0) >= 70)
                 topProps.push(`low high-frequency core losses (${specs["Core loss 1T/1kHz"] || "Not specified"} @1T/1kHz)`);
-              if ((getScoreProperty(m, "saturationInduction") ?? 0) >= 70) topProps.push(`high saturation induction (${specs["B@10kA/m"] || "Not specified"})`);
+              if ((getScoreProperty(m, "saturationInduction", applicationId) ?? 0) >= 70) {
+                topProps.push(applicationId === "solenoids-actuators"
+                  ? `high induction at 1200 A/m (${getPropertyDisplayValue(m, "saturationInduction", applicationId)?.label})`
+                  : `high saturation induction (${specs["B@10kA/m"] || "Not specified"})`);
+              }
               if ((getScoreProperty(m, "resistivity") ?? 0) >= 70) topProps.push(`very high resistivity (${specs["Resistivity"] || "Not specified"})`);
               if ((getScoreProperty(m, "transverseRuptureStrength") ?? 0) >= 70)
                 topProps.push(`high mechanical strength (TRS ${specs["TRS"] || "Not specified"})`);

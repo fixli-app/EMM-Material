@@ -432,7 +432,10 @@ export const somaloyDatasheets: Record<string, SomaloyDatasheetRecord> = {
       heatTreatedDimensionChangePercent: -0.06,
       totalDimensionChangePercent: 0.10,
     },
-    magnetic: { bAt4000AmT: 1.26, bAt10000AmT: 1.51, coercivityAm: 270, maximumRelativePermeability: 500 },
+    magnetic: {
+      bAt4000AmT: 1.26, bAt10000AmT: 1.51, coercivityAm: 270, maximumRelativePermeability: 500,
+      magnetisingCurve: [{ fieldAm: 1059, inductionT: 0.64 }, { fieldAm: 1511, inductionT: 0.83 }],
+    },
     coreLossMeasurement: {
       standard: "CEI/IEC 60404-6:2003",
       sampleGeometry: "Ring sample, OD 55 mm / ID 45 mm / H 5 mm",
@@ -766,7 +769,10 @@ Object.assign(somaloyDatasheets, {
     mechanical: { transverseRuptureStrengthAmbientMPa: 55, transverseRuptureStrengthAt150CMPa: 55, compressiveStrengthMPa: 250, compressiveYieldStrengthMPa: 180, youngsModulusGPa: 120 },
     physical: { thermalConductivityWPerMK: 28, resistivityMicroOhmM: 50 },
     powder: { greenDensityGPerCm3: 7.23, greenStrengthMPa: 13, springbackPercent: 0.12, heatTreatedDimensionChangePercent: -0.04, totalDimensionChangePercent: 0.08 },
-    magnetic: { bAt4000AmT: 1.19, bAt10000AmT: 1.43, coercivityAm: 280, maximumRelativePermeability: 550 },
+    magnetic: {
+      bAt4000AmT: 1.19, bAt10000AmT: 1.43, coercivityAm: 280, maximumRelativePermeability: 550,
+      magnetisingCurve: [{ fieldAm: 954, inductionT: 0.59 }, { fieldAm: 1396, inductionT: 0.78 }],
+    },
     coreLossAt01T: [
       { frequencyHz: 10000, wattsPerKg: 31 },
       { frequencyHz: 20000, wattsPerKg: 83 },
